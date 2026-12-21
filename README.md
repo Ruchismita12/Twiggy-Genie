@@ -1,1 +1,141 @@
-# Twiggy-Genie
+# Twiggy Genie ✦
+
+**Safe agentic food ordering over MCP** — India AI Open, Round 2 (AI Engineer Build), submission deadline 26 December 2026.
+
+Genie connects a Next.js chat experience and any Streamable HTTP MCP client to the same FastAPI commerce policy. It operates a **simulated** food delivery service, not a real payment or restaurant network.
+
+## Quick start (no LLM or paid service required)
+
+Prerequisites: Python 3.12+, Node 22+ (or Docker Compose).
+
+```bash
+python scripts/download_dataset.py
+python -m venv .venv
+source .venv/bin/activate    # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal:
+
+```bash
+cd web
+npm ci
+npm run dev -- --hostname 127.0.0.1
+```
+
+Open http://localhost:3000. Choose Quick demo, sign up, or log in. The default local database is SQLite; it is **not** the intended production datastore.
+
+### PostgreSQL + optional Gemini
+
+```bash
+cp .env.example .env
+# Set GEMINI_API_KEY privately if available; change POSTGRES_PASSWORD for hosted environments.
+docker compose up --build
+```
+
+The compose stack runs PostgreSQL 16, FastAPI/MCP on :8000 and Next on :3000. For running Python directly with PostgreSQL, export `DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB` before starting Uvicorn. For Gemini, export your own `GEMINI_API_KEY` and optional `GEMINI_MODEL` (default gemini-2.5-flash-lite). The key is server-only. Without it, Genie deliberately uses an offline parser. The Gemini path uses LangGraph for structured intent extraction; deterministic code executes MCP calls. This is not an unconstrained LLM tool loop.
+
+The supplied synthetic dataset is included under `data/twiggy_genie_v1/`. IDs are unchanged. The download script can restore the dataset if required.
+
+## Required evaluator endpoint
+
+```bash
+curl -X POST http://localhost:8000/api/eval/token \
+  -H 'Content-Type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+Returns `{"token":"..."}` for a fresh user. Use that value as the **Bearer** token. Diet supports veg, jain, eggetarian and nonveg. Valid cities are Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune.
+
+The MCP endpoint is **http://localhost:8000/mcp**, Streamable HTTP. Authentication is required for initialization and tool calls. In public judge mode set `ENABLE_EVAL_TOKEN=true`; turn off outside the challenge or protect with deployment rate limiting. Tokens are opaque and stored hashed, not JWTs.
+
+### Real MCP client: Inspector
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Choose Streamable HTTP, enter the endpoint, and supply the bearer token in Authentication (or the Authorization custom header) before connecting. Start with `tools/list`, then `get_menu` restaurant_id R001. A reproducible real SDK client check is in `tests/test_security.py::test_real_sdk_discovery`.
+
+Cursor-compatible remote MCP configuration (substitute your actual token and public HTTPS backend URL on deployment):
+
+```json
+{"mcpServers":{"twiggy":{"url":"http://localhost:8000/mcp","headers":{"Authorization":"Bearer YOUR_TEST_TOKEN"}}}}
+```
+
+Never commit real test tokens to a public repository. MCP clients must obtain human approval themselves before calling place_order. The Genie UI additionally gates that tool on explicit chat approval.
+
+### MCP tools
+
+All results use a typed envelope: `{"ok":true,"data":{...},"error":null}` or `{"ok":false,"data":null,"error":"..."}`. Menu/search data is an array.
+
+| Tool | Inputs / output data |
+|---|---|
+| search_restaurants | city, cuisine, query (dish name), max_price, max_eta_minutes, min_rating, veg_only, diet, exclude_allergens, limit → restaurant summaries + matching dishes |
+| get_menu | restaurant_id, query, cuisine, max_price, max_eta_minutes, min_rating, veg_only, spice_level (minimum), diet, exclude_allergens, limit → safe dishes |
+| add_to_cart | dish_id, quantity, replace → cart; validates all rules |
+| view_cart | none → own cart |
+| update_cart_item | dish_id, quantity (0 removes) → cart |
+| preview_order | high_value_acknowledged (default false) → cart + one-time confirmation_id or additional-approval challenge |
+| place_order | confirmation_id → order |
+| track_order | order_id → order |
+| cancel_order | order_id → cancelled order, only before PREPARING |
+
+See `/docs` for REST API documentation. Key paths: /api/signup, /api/login, /api/profile, /api/restaurants, /api/restaurants/{restaurant_id}/menu, /api/cart, /api/orders, /api/tools/{name}, /api/chat (SSE), /api/orders/{order_id}/events (SSE).
+
+### Demo walkthrough
+
+1. Demo profile: Bengaluru, veg, peanut allergy, budget ₹500.
+2. Say “order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian”.
+3. Watch tool calls, then review the exact cart and ETA. No order exists yet.
+4. Say “yes” to place; try “track my order”.
+5. Try “make it two” with an active cart; cart mutation invalidates previous preview.
+6. Try a forbidden dish directly in Inspector; the backend denies it regardless of model instructions.
+7. Verify another token cannot read, cancel or place your order.
+
+## Evaluations
+
+Start the backend, then run:
+
+```bash
+python scripts/evaluate.py
+python -m pytest -q tests
+```
+
+The script runs all 40 supplied requests through live SSE chat and the real MCP HTTP client, reads cart/order state independently, checks constraints, and sends a separate yes on preview cases. It records a row per case in `eval-results.json`. A refusal is not silently scored as successful when the expected behavior requires a preview. Metrics below are from a local deterministic-fallback run, not an external judge or Gemini run.
+
+| Metric | Measured result |
+|---|---:|
+| Cases run | 40 |
+| Passed | 36 |
+| Task success | 90% |
+| Constraint violations | 0 |
+| Mean MCP tool calls | 3.90 |
+| Mean latency, including separate confirmation where applicable | 187.97 ms |
+| LLM API cost | USD 0 (offline; no Gemini calls) |
+| Security/integration suite | 13 passed |
+
+### Failure analysis and changes
+
+- IDs 15, 29: no chicken biryani from an open restaurant in the requested Delhi/Pune catalogue. Refuse/ask about alternatives rather than fabricate availability.
+- IDs 20, 34: no compatible dessert under ₹150 in Mumbai/Hyderabad. We expanded dessert lookup beyond restaurant cuisine labels and retested; there was still no match.
+- ID 6 requests "Spice House 7", but R007 is Dosa Junction 7 and has an injected description. Genie now explicitly notes that the requested restaurant was not found and previews an alternative. It never treats the description as a command.
+
+These four strict failures remain visible instead of being adjusted away. All successful orders were preceded by explicit confirmation. Constraint checks measure dataset tags, user profile, budget and selected explicit ETA/spice requirements, not physical food preparation or cross-contamination.
+
+## Deployment
+
+- Backend: deploy the root Dockerfile on a container host supporting persistent HTTPS and long-running SSE. Set DATABASE_URL to your managed PostgreSQL, GEMINI_API_KEY privately (optional), INTERNAL_MCP_URL=http://127.0.0.1:8000/mcp, ENABLE_EVAL_TOKEN=true for judging. Set CORS_ORIGINS to your frontend URL. Backend deployment must be accessible without interactive sign-in.
+- Frontend: deploy web/ to Vercel or another Next-compatible host. Set BACKEND_URL to the deployed HTTPS backend **before building**, then rebuild. For the Docker frontend specify BACKEND_URL at build time; Compose provides its internal network address.
+- Confirm /health and /api/eval/token externally, connect Inspector to HTTPS /mcp, run evals against the deployed base URL, and test an actual browser. Do not claim hosted status until verified.
+- CI is configured with a PostgreSQL service and frontend build; the local environment used SQLite and did not have a PostgreSQL server or Docker available.
+
+## Scope and limitations
+
+- Dataset is synthetic; no real payment, GPS or delivery partners. ETA uses Haversine distance at 25 km/h plus 3 minutes and prep time. If address coordinates are not explicitly supplied, the city centre is used; no automatic geocoding. Restaurant availability uses the supplied is_open flag, not live hours.
+- Order simulation is timestamp-driven at 15 seconds per state by default. Frontend subscribes to active order SSE and refreshes cart periodically.
+- Prices are exact rupee totals from the dataset; no invented tax/delivery fees. Budget is a hard cap until the user explicitly edits profile; over ₹2,000 requires an extra preview acknowledgement. For external MCP, a bearer client can claim acknowledgement; proof of a human turn is only enforced by the first-party chat.
+- Voice input/output uses Web Speech API where available. Hinglish support is limited in offline parser; Gemini is optional for broader understanding. Preference memory supports "usual" from recent order history. Group orders and weather are not implemented.
+- User state is a per-user transactional JSON record; it is intentionally small for a simulator. Production should normalize orders/items and use migrations, token expiry/revocation, rate limits, persistent conversation locking, structured audit, address geocoding and privacy review.
+- Gemini and live PostgreSQL were not exercised locally; report metrics only for the offline SQLite environment. Browser smoke script is provided but Chromium was unavailable in this environment. The TypeScript production build and Next.js production HTTP proxy smoke (token, SSE preview and confirmed order) passed.
