@@ -54,7 +54,9 @@ def database_pool():
         yield
         return
     from psycopg_pool import ConnectionPool
-    with ConnectionPool(DB,min_size=1,max_size=6,check=ConnectionPool.check_connection) as active:
+    with ConnectionPool(DB,min_size=1,max_size=6,timeout=10,
+                        kwargs={'connect_timeout':8,'keepalives_idle':20,'keepalives_interval':5,
+                                'keepalives_count':3},check=ConnectionPool.check_connection) as active:
         pool=active
         try: yield
         finally: pool=None
@@ -71,6 +73,7 @@ def execute(c,sql,args=()):
 def init():
     with conn() as c:
         execute(c,'CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY,email TEXT UNIQUE,password TEXT, token TEXT UNIQUE NOT NULL, state TEXT NOT NULL)')
+        execute(c,'CREATE TABLE IF NOT EXISTS group_links (owner TEXT PRIMARY KEY REFERENCES users(id), link_hash TEXT UNIQUE NOT NULL)')
         execute(c,'CREATE TABLE IF NOT EXISTS restaurants (id TEXT PRIMARY KEY, city TEXT NOT NULL, payload TEXT NOT NULL)')
         execute(c,'CREATE TABLE IF NOT EXISTS dishes (id TEXT PRIMARY KEY, restaurant_id TEXT NOT NULL REFERENCES restaurants(id), payload TEXT NOT NULL)')
         if execute(c,'SELECT COUNT(*) FROM restaurants').fetchone()[0]!=len(R):
@@ -94,12 +97,21 @@ def authenticated(token):
     if not token or len(token)>512:return False
     with conn() as c: return bool(execute(c,'SELECT id FROM users WHERE token=?',(digest(token),)).fetchone())
 @contextmanager
-def state(token):
+def state(token, *, invite=None, issue=None):
     with conn() as c:
         if not PG: execute(c,'BEGIN IMMEDIATE')
-        row=execute(c,'SELECT id,state FROM users WHERE token=?'+(' FOR UPDATE' if PG else ''),(digest(token),)).fetchone()
+        where='token=?' if invite is None else 'id=(SELECT owner FROM group_links WHERE link_hash=?)'
+        key=digest(token if invite is None else invite)
+        row=execute(c,'SELECT id,state FROM users WHERE '+where+(' FOR UPDATE' if PG else ''),(key,)).fetchone()
         if not row: fail('Unauthorized')
         s=json.loads(row[1])
+        if issue:
+            execute(c,'INSERT INTO group_links(owner,link_hash) VALUES (?,?) ON CONFLICT(owner) DO UPDATE SET link_hash=excluded.link_hash',(row[0],digest(issue)))
+            s['invite']={'hash':digest(issue),'expires':time.time()+3600}
+        if invite is not None:
+            link=s.get('invite',{})
+            if link.get('hash')!=key or link.get('expires',0)<=time.time():
+                fail('This group link has closed.')
         yield s
         updated=json.dumps(s)
         if updated!=row[1]:
@@ -207,7 +219,7 @@ def place(s,confirmation_id):
     if not k or not confirmation_id or not hmac.compare_digest(k['hash'],digest(confirmation_id)) or k['version']!=s['version'] or k['expires']<=time.time():fail('Invalid, expired or used confirmation ID')
     if not c['items'] or (c['total']>2000 and not k['high']):fail('Additional confirmation required')
     oid='O'+secrets.token_hex(8); o={**c,'order_id':oid,'status':'PLACED','placed_at':time.time(),'address':s['profile']['address']}
-    s['orders'][oid]=o;s['cart']={};changed(s);return o
+    s['orders'][oid]=o;s['cart']={};s.pop('invite',None);changed(s);return o
 STATUSES=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED']
 def track(s,order_id):
     o=s['orders'].get(order_id)

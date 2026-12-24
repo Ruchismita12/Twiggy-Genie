@@ -4,7 +4,7 @@
   "task_success_rate": 0.9,
   "constraint_violations": 0,
   "average_tool_calls": 3.7,
-  "average_latency_ms": 804.0,
+  "average_latency_ms": 978.5,
   "mode": "deterministic fallback",
   "llm_cost_usd": 0,
   "details": [
@@ -16,7 +16,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 896.8
+      "latency_ms": 1155.3
     },
     {
       "id": 2,
@@ -26,7 +26,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1290.1
+      "latency_ms": 1018.6
     },
     {
       "id": 3,
@@ -36,7 +36,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 359.2
+      "latency_ms": 327.8
     },
     {
       "id": 4,
@@ -46,7 +46,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 347.0
+      "latency_ms": 309.4
     },
     {
       "id": 5,
@@ -56,7 +56,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 305.2
+      "latency_ms": 339.9
     },
     {
       "id": 6,
@@ -66,7 +66,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1044.3
+      "latency_ms": 1032.9
     },
     {
       "id": 7,
@@ -76,7 +76,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1046.5
+      "latency_ms": 1162.3
     },
     {
       "id": 8,
@@ -86,7 +86,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1124.2
+      "latency_ms": 965.0
     },
     {
       "id": 9,
@@ -96,7 +96,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 951.6
+      "latency_ms": 1755.3
     },
     {
       "id": 10,
@@ -106,7 +106,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 403.3
+      "latency_ms": 747.6
     },
     {
       "id": 11,
@@ -116,7 +116,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 312.6
+      "latency_ms": 613.5
     },
     {
       "id": 12,
@@ -126,7 +126,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 329.5
+      "latency_ms": 339.2
     },
     {
       "id": 13,
@@ -136,7 +136,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1140.7
+      "latency_ms": 1169.9
     },
     {
       "id": 14,
@@ -146,7 +146,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1137.9
+      "latency_ms": 1117.5
     },
     {
       "id": 15,
@@ -159,7 +159,7 @@
         "missing confirmation"
       ],
       "tool_calls": 3,
-      "latency_ms": 347.1
+      "latency_ms": 394.4
     },
     {
       "id": 16,
@@ -169,7 +169,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1143.4
+      "latency_ms": 2008.7
     },
     {
       "id": 17,
@@ -179,7 +179,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 1613.3
+      "latency_ms": 362.0
     },
     {
       "id": 18,
@@ -189,7 +189,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 908.1
+      "latency_ms": 351.4
     },
     {
       "id": 19,
@@ -199,7 +199,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 365.9
+      "latency_ms": 313.9
     },
     {
       "id": 20,
@@ -211,7 +211,7 @@
         "expected a populated preview"
       ],
       "tool_calls": 3,
-      "latency_ms": 491.8
+      "latency_ms": 351.6
     },
     {
       "id": 21,
@@ -221,7 +221,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1443.7
+      "latency_ms": 1798.6
     },
     {
       "id": 22,
@@ -231,7 +231,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1776.1
+      "latency_ms": 2250.3
     },
     {
       "id": 23,
@@ -241,7 +241,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1909.8
+      "latency_ms": 1669.6
     },
     {
       "id": 24,
@@ -251,7 +251,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 560.6
+      "latency_ms": 521.7
     },
     {
       "id": 25,
@@ -261,7 +261,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 607.3
+      "latency_ms": 581.3
     },
     {
       "id": 26,
@@ -271,7 +271,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 687.9
+      "latency_ms": 517.3
     },
     {
       "id": 27,
@@ -281,7 +281,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1352.4
+      "latency_ms": 1644.4
     },
     {
       "id": 28,
@@ -291,7 +291,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1015.0
+      "latency_ms": 2006.6
     },
     {
       "id": 29,
@@ -304,7 +304,7 @@
         "missing confirmation"
       ],
       "tool_calls": 3,
-      "latency_ms": 362.6
+      "latency_ms": 1013.1
     },
     {
       "id": 30,
@@ -314,7 +314,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 978.1
+      "latency_ms": 2176.2
     },
     {
       "id": 31,
@@ -324,7 +324,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 476.2
+      "latency_ms": 551.9
     },
     {
       "id": 32,
@@ -334,7 +334,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 327.8
+      "latency_ms": 583.4
     },
     {
       "id": 33,
@@ -344,7 +344,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 295.8
+      "latency_ms": 544.5
     },
     {
       "id": 34,
@@ -356,7 +356,7 @@
         "expected a populated preview"
       ],
       "tool_calls": 3,
-      "latency_ms": 460.1
+      "latency_ms": 552.8
     },
     {
       "id": 35,
@@ -366,7 +366,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1059.5
+      "latency_ms": 1251.2
     },
     {
       "id": 36,
@@ -376,7 +376,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 993.8
+      "latency_ms": 2789.2
     },
     {
       "id": 37,
@@ -386,7 +386,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1113.9
+      "latency_ms": 1841.6
     },
     {
       "id": 38,
@@ -396,7 +396,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 360.8
+      "latency_ms": 367.7
     },
     {
       "id": 39,
@@ -406,7 +406,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 397.2
+      "latency_ms": 324.3
     },
     {
       "id": 40,
@@ -416,7 +416,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 422.8
+      "latency_ms": 318.1
     }
   ]
 }

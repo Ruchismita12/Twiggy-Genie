@@ -48,10 +48,14 @@ def quantity_edit(text):
 
 def parse(text):
     t=re.sub(r'\bbiriyani\b','biryani',text.lower()); p={}
+    t=re.sub(r'\b(?:rupaye|rupay|rs)\s+(?:ke|se)\s+(?:andar|kam)','rupees ke andar',t)
+    t=re.sub(r'\b(?:meetha|mithai)\b','dessert',t)
+    t=re.sub(r'\b(?:teekhi|tikhi|mirch wala|chatpata)\b','spicy',t)
     price_text=re.sub(r'\b\d+\s*(?:minutes?|mins?)\b','',t)
     m=re.search(r'(?:under|below|within|budget(?: of)?|₹|rs\.?)\s*(\d[\d,]*)',price_text)
     if not m:m=re.search(r'(\d+)\s*(?:rupees?\s*)?ke andar',t)
-    if m:p['budget']=int(m.group(1).replace(',',''))
+    if m and not re.match(r'\s*(?:minutes?|mins?)\b',t[m.end(1):]):
+        p['budget']=int(m.group(1).replace(',',''))
     m=re.search(r'(\d+)\s*(?:minutes?|mins?)\b',t)
     if m:p['eta']=int(m.group(1))
     if 'spicy' in t or 'teekha' in t or 'tikha' in t:p['spice']=4
@@ -81,6 +85,8 @@ def provider():
 
 async def plan(text):
     p=parse(text)
+    if re.search(r'\b(?:mujhe|kuch|chahiye|bina|teekha|tikha|mithai|rupaye)\b',text,re.I) and (p.get('query') or p.get('spice')):
+        return {'quantity':1,**p}
     if re.fullmatch(r'something spicy under\s*₹?\s*\d+ in \d+ (?:mins?|minutes?)[.!]?', text.strip(), re.I):
         return {'quantity':1,**p}
     if provider() == 'deterministic fallback':return {'quantity':1,**p}
@@ -128,6 +134,15 @@ async def plan(text):
 
 async def run(token,text,base_url,emit=None):
     t=text.lower().strip(); trace=[]
+    t=re.sub(r'\b(?:moongfali|mungfali)\b','peanut',t)
+    t=re.sub(r'\b(?:doodh|dudh)\b','milk',t)
+    t=re.sub(r'\b(?:anda|ande)\b','egg',t)
+    t=re.sub(r'\b(?:shakahari|shaakahari)\b','vegetarian',t)
+    t=re.sub(r'\bke bina\b','bina',t)
+    if t in ('haan kar do','haan order kar do','confirm kar do','yes, confirm my order.'):
+        t='yes'
+    if t in ('mera order kahan hai','mera order kaha hai','order kahan hai'):
+        t='track my order'
     async with httpx.AsyncClient(headers={'Authorization':'Bearer '+token},timeout=30,trust_env=False) as client, streamable_http_client(base_url,http_client=client) as (read,write,_):
       async with ClientSession(read,write) as session:
         await session.initialize()
@@ -144,11 +159,12 @@ async def run(token,text,base_url,emit=None):
             return {'message':message,'kind':kind,'trace':trace,**extra}
         async def renew_preview(review=False):
             # Never carry approval from an old preview over to a new cart.
-            with c.state(token) as s:
-                if not s['cart']:
-                    s['chat']={}
-                    return await finish('There is no cart to confirm. Check your orders before ordering again.','clarify')
-            pv=await tool('preview_order')
+            try:
+                pv=await tool('preview_order')
+            except c.RuleError as exc:
+                if str(exc)!='Cart is empty':raise
+                with c.state(token) as s:s['chat']={}
+                return await finish('There is no cart to confirm. Check your orders before ordering again.','clarify')
             high=pv['requires_high_value_confirmation']
             with c.state(token) as s:
                 s['chat']={'pending':'high' if high else pv['confirmation_id']}
@@ -159,12 +175,12 @@ async def run(token,text,base_url,emit=None):
                                 f"{items}. Total ₹{pv['total']}, ETA {pv['eta_minutes']} minutes. {question}",
                                 'preview',cart=pv)
         try:
+            if t in ('review cart','preview order','show my cart','show my cart.'):
+                return await renew_preview(review=True)
             with c.state(token) as s:
                 chat=dict(s['chat']); profile=dict(s['profile']); prior_limits=dict(s.get('limits',{}))
                 recent=list(s['orders'].values())
                 history=s.get('history',[])[s.get('history_start',0):]
-            if t in ('review cart','preview order','show my cart','show my cart.'):
-                return await renew_preview(review=True)
             if t in ('yes','yes please','confirm','place order','yes, place the order','haan','ha','हाँ','confirm order'):
                 if not chat.get('pending'):return await finish('There is no pending preview. What would you like to order?','clarify')
                 if chat['pending']=='high':
@@ -188,13 +204,15 @@ async def run(token,text,base_url,emit=None):
             if 'cancel order' in t:
                 if not recent:return await finish('No orders yet.','clarify')
                 o=await tool('cancel_order',order_id=recent[-1]['order_id']);return await finish('Your order is cancelled.','cancelled',order=o)
+            if t in ('do kar do','do kar dena','do kar','quantity do kar do'):
+                t='make it two'
             edit=quantity_edit(t)
             copied=preview_line(text)
             addition=re.fullmatch(r'(?:now )?add (\d{1,3}) (.+?)(?: to (?:it|my cart|the cart))?[.!]?',t)
             if addition and not edit and addition[2].replace('biriyani','biryani') in FOODS:
                 p={'quantity':int(addition[1]),'query':addition[2].replace('biriyani','biryani')}
             else:
-                p={'quantity':edit[1]} if edit else {'quantity':copied[0]} if copied else await plan(text)
+                p={'quantity':edit[1]} if edit else {'quantity':copied[0]} if copied else await plan(t)
             current=await tool('view_cart')
             with c.state(token) as s:s['chat']={};s['confirm']=None
             if p.get('clarify'):return await finish('What cuisine or type of food are you craving?','clarify')
@@ -276,7 +294,17 @@ async def run(token,text,base_url,emit=None):
                     matches=[r for r in c.R.values() if name.lower() in r['name'].lower() and r['city']==profile['city'] and r['is_open']]
                     if matches:restaurant_id=matches[0]['id']
                     else:restaurant_note=f'I could not find {name} open in your city. Here is a safe alternative: '
-                if 'usual' in t and recent:q=recent[-1]['items'][0]['name']
+                if 'usual' in t:
+                    from collections import Counter
+                    past=[i for o in reversed(recent) if o['status']!='CANCELLED' for i in o['items']
+                          if not restaurant_id or i['restaurant_id']==restaurant_id]
+                    if not past or (requested and not restaurant_id):
+                        return await finish('I have no matching previous order. What dish would you like?','clarify')
+                    frequency=Counter(i['id'] for i in past)
+                    usual=max(past,key=lambda i:frequency[i['id']])
+                    q=usual['name']
+                    restaurant_id=usual['restaurant_id']
+                    p.pop('cuisine',None)
                 if not q and (p.get('cuisine') or '').lower() in ('dessert','desserts'):
                     q='dessert'
                     p.pop('cuisine')

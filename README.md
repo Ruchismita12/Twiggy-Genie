@@ -1,5 +1,7 @@
 # Twiggy Genie ✦
 
+**Deployment:** [Render setup for both web services](RENDER.md) · [Competition checklist](REQUIREMENTS_AUDIT.md)
+
 **Safe agentic food ordering over MCP** — India AI Open, Round 2 (AI Engineer Build).
 
 Genie connects a Next.js chat experience and any Streamable HTTP MCP client to the same FastAPI commerce policy. It operates a **simulated** food delivery service, not a real payment or restaurant network.
@@ -112,9 +114,9 @@ The 25 December 2026 evaluation used an isolated local SQLite database, with bot
 | Task success | 90% |
 | Constraint violations | 0 |
 | Mean MCP tool calls | 3.70 |
-| Mean latency, including separate confirmation where applicable | 804.00 ms |
+| Mean latency, including separate confirmation where applicable | 978.5 ms |
 | LLM API cost | USD 0 (offline; no Gemini calls) |
-| Security/integration suite | 22 passed |
+| Security/integration suite | 25 passed |
 
 ### Failure analysis and changes
 
@@ -136,7 +138,10 @@ These four strict failures remain visible instead of being adjusted away. All su
 - Dataset is synthetic; no real payment, GPS or delivery partners. ETA uses Haversine distance at 25 km/h plus 3 minutes and prep time. If address coordinates are not explicitly supplied, the city centre is used; no automatic geocoding. Restaurant availability uses the supplied is_open flag, not live hours.
 - Order simulation is timestamp-driven at 15 seconds per state by default. Frontend subscribes to active order SSE and refreshes cart periodically.
 - Prices are exact rupee totals from the dataset; no invented tax/delivery fees. Budget is a hard cap until the user explicitly edits profile; over ₹2,000 requires an extra preview acknowledgement. For external MCP, a bearer client can claim acknowledgement; proof of a human turn is only enforced by the first-party chat.
-- Voice input/output uses Web Speech API where available. Hinglish support is limited in offline parser; Gemini is optional for broader understanding. Preference memory supports "usual" from recent order history. Group orders and weather are not implemented.
+- Voice input/output uses Web Speech API where available. Romanized Hinglish examples include “mujhe kuch teekha 300 rupaye ke andar 30 mins mein chahiye” and “haan order kar do”. The optional Hindi voice setting depends on device support.
+- “My usual” uses prior non-cancelled orders. Open Suggestions for you for mealtime and history-based picks. City weather is opt-in and uses city-centre coordinates via [Open-Meteo](https://open-meteo.com/). If unavailable, picks fall back to Indian local time.
+- Under Group order, create a link and share it with friends. Anyone with the link can view the cart and add items allowed by the host profile. Guests must check their own allergies. Only the host can confirm. The link expires after one hour and closes on checkout, profile update, switching conversations, replacement or manual closure.
+- Saved chats restore their own cart and constraints after login. Switching conversations invalidates prior checkout approval. Use Review cart to obtain a new preview.
 - User state is a per-user transactional JSON record; it is intentionally small for a simulator. Production should normalize orders/items and use migrations, token expiry/revocation, rate limits, persistent conversation locking, structured audit, address geocoding and privacy review.
 
 ## Verification

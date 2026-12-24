@@ -31,6 +31,7 @@ def switch(s, target):
     s.update(restored)
     s['active_id'] = target or uuid4().hex
     s['chat'] = {}
+    s.pop('invite',None)
     c.changed(s)
     try:
         c.check_cart(s)
@@ -45,4 +46,5 @@ def summary(s):
     initialize(s)
     chats = [{'id':s['active_id'], 'title':title(s['history'])}]
     chats.extend({'id':key, 'title':title(s['saved'][key]['history'])} for key in reversed(s['saved']))
-    return {'active_id':s['active_id'], 'conversations':chats, 'cart':c.cart(s)}
+    return {'active_id':s['active_id'], 'conversations':chats, 'cart':c.cart(s),
+            'invite_expires':s.get('invite',{}).get('expires')}

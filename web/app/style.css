@@ -7,3 +7,20 @@
 .chatPicker{display:none}
 @media(max-width:760px){.chatPicker{display:block;max-width:42%;min-width:0;text-overflow:ellipsis}.chat header{padding:10px;gap:5px}}
 .trackingNotice{position:sticky;top:0;z-index:1;padding:10px 14px;border-radius:12px;background:#e4efde;color:var(--green);margin-bottom:12px;font-size:14px}
+
+.guestPage{background:#f6f7ef;min-height:100vh;padding:clamp(12px,4vw,48px)}
+.guestPage section{max-width:720px;margin:auto;background:white;border-radius:24px;padding:clamp(16px,4vw,36px)}
+.guestPage h1{font-size:26px;margin:20px 0 8px}
+.guestPage p,.cartExtras p,.cartExtras small,.guestDish small{font-size:13px;line-height:1.55;display:block;margin:6px 0}
+.guestPage form,.guestDish{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 0}
+.guestDish{border-bottom:1px solid var(--line)}
+.guestPage input,.cartExtras input[readonly]{min-width:0;width:100%;border:1px solid var(--line);padding:10px;border-radius:9px}
+.groupSummary{margin-top:16px;border-radius:12px;background:#eff5e9;padding:16px;font-size:14px;line-height:1.7}
+.cartExtras{margin:12px 0;font-size:14px}
+.cartExtras details{padding:12px 0;border-top:1px solid var(--line)}
+.cartExtras summary{cursor:pointer;color:var(--green);font-weight:700}
+.cartExtras label,.language{display:block;font-size:12px;margin:8px 0}
+.cartExtras input[type=checkbox],.composer .language input{width:auto;padding:0;vertical-align:middle}
+.cartExtras button,.guestDish button{background:#e7f0df;border:0;border-radius:9px;font-size:13px;color:var(--green);padding:9px 12px;margin:5px 4px 5px 0}
+.cartExtras .pick{text-align:left;width:100%}
+.cartExtras b{display:block;margin-top:10px}

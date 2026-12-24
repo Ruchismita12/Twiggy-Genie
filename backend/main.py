@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel,Field
 from . import commerce as c
 from . import conversations
+from . import extras
 from .mcp_server import mcp,token_context,invoke
 from .agent import run, provider
 from starlette.routing import Mount
@@ -73,6 +74,7 @@ def edit_profile(body:c.Profile,token=Depends(auth)):
         updated=body.model_dump()
         old=s['profile']
         s['profile']=updated
+        s.pop('invite',None)
         if any(old.get(k)!=v for k,v in updated.items() if k!='budget'):
             s['cart']={}
             s['limits']={}
@@ -86,6 +88,12 @@ def edit_profile(body:c.Profile,token=Depends(auth)):
 @app.get('/api/cart')
 def get_cart(token=Depends(auth)):
     with c.state(token) as s:return c.cart(s)
+
+@app.get('/api/workspace')
+def workspace(token=Depends(auth)):
+    with c.state(token) as s:
+        return {'cart':c.cart(s),'orders':[c.track(s,k) for k in s['orders']],
+                'pending':bool(s['chat'].get('pending')),'invite_expires':s.get('invite',{}).get('expires')}
 @app.get('/api/orders')
 def orders(token=Depends(auth)):
     with c.state(token) as s:return [c.track(s,k) for k in s['orders']]
@@ -201,4 +209,5 @@ async def events(order_id:str,token=Depends(auth)):
             if o['status'] in ('DELIVERED','CANCELLED'):break
             await asyncio.sleep(2)
     return StreamingResponse(stream(),media_type='text/event-stream')
+app.include_router(extras.routes(auth))
 app.mount('/',mcp_app)

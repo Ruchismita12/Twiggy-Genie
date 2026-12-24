@@ -21,14 +21,14 @@ Required tools are search_restaurants, get_menu, add_to_cart, view_cart, preview
 | Item | Coverage |
 |---|---|
 | G1 | SSE streams tool events and reply text. The UI shows tool names. Text deltas are produced after planning. |
-| G2 | Partial. “Usual” uses the first dish from the latest order. No learned preference ranking. |
+| G2 | “Usual” uses the most frequently ordered dish from non-cancelled orders, preferring the most recent match on ties. It is checked against current availability and preferences. |
 | G3 | Order SSE feeds the live cart panel and an active-order banner in chat. Polling refreshes the order list. |
 | Speech in and out | Browser Web Speech controls are implemented. Microphone and speech support depend on the browser. |
-| Hinglish | Partial. Some local expressions are recognized. Broader handling depends on the optional model. |
-| Shared-link group orders | Not implemented. |
-| Time-of-day or weather suggestions | Not implemented. |
+| Hinglish | Common Romanized Hindi requests, spice, quantity, price, allergies, tracking and confirmations. Free-form language remains model-dependent. |
+| Shared-link group orders | One-hour invite. Guests can search and add eligible items. Checkout stays with the host. |
+| Time-of-day or weather suggestions | Indian local mealtime, order history and optional city weather. Mealtime fallback on weather errors. |
 
-The brief does not require a saved conversation list. Multi-turn ordering and preference memory have separate requirements.
+The brief does not require a saved conversation list. Signed-in users can also reopen earlier chats and revalidate their carts. Older messages without recorded thread boundaries are grouped together.
 
 ## Release checks
 
