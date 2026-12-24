@@ -1,4 +1,5 @@
 'use client';
+import ThemeToggle from './ThemeToggle';
 import {useEffect,useState} from 'react';
 
 type Dish={id:string;name:string;price:number;restaurant_name:string;veg_type:string;allergens:string[];quantity:number;previously_ordered:boolean};
@@ -20,7 +21,7 @@ export function GuestCart({link}:{link:string}){
     finally{setBusy(false)}
   }
   useEffect(()=>{void load()},[link]);
-  return <main className="guestPage"><section>
+  return <main className="guestPage"><section><ThemeToggle/>
     <div className="brand">✦ twiggy genie</div>
     <h1>Group order {data?'· '+data.city:''}</h1>
     <p>Choose food for the shared cart. Only the host can check out. Check the listed allergens before adding.</p>

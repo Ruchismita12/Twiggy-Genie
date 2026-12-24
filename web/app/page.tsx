@@ -1,4 +1,5 @@
 'use client';
+import ThemeToggle from './ThemeToggle';
 import {GuestCart,CartActions} from './SharedCart';
 import {useEffect,useRef,useState} from 'react';
 type Item={id:string;name:string;restaurant_name:string;quantity:number;line_total:number;eta_minutes:number;allergens:string[]};
@@ -35,7 +36,7 @@ export default function Home(){
     window.addEventListener('hashchange',readLink);
     return ()=>window.removeEventListener('hashchange',readLink);
   },[]);
-  if(invite===null)return <main aria-busy="true">Opening Genie?</main>;
+  if(invite===null)return <main aria-busy="true">Opening Genie&hellip;</main>;
   return invite?<GuestCart link={invite}/>:<Workspace/>;
 }
 function Workspace(){
@@ -168,14 +169,14 @@ function fields(){return <div className="fields"><label>City<select value={profi
 if(restoring||restoreError)return <main style={{minHeight:'100vh',display:'grid',placeItems:'center'}}><section role="status">
   {restoreError?<><p>Couldn?t load your conversation.</p><button onClick={()=>resume(sessionStorage.getItem('twiggy-token')!)}>Retry</button></>:<p>Opening your chat?</p>}
 </section></main>;
-if(!token)return <main className="welcome"><div className="welcomeArt"><div className="brand"><span>✦</span> twiggy genie</div><h1>Good food.<br/>Less searching.<br/><em>More living.</em></h1><p>Your cravings, dietary preferences and budget — in one conversation.</p><div className="foodstack"><div>🥘</div><div>🍜</div><div>🥗</div></div><small>AI-powered ordering · Built with MCP</small></div><section className="welcomeForm"><div className="overline">LET’S GET YOU FED</div><h2>Your table awaits.</h2><p>Set up your preferences to get started.</p><div className="tabs">{['demo','signup','login'].map(m=><button key={m} className={mode===m?'active':''} onClick={()=>setMode(m)}>{m==='demo'?'Quick demo':m==='signup'?'Sign up':'Log in'}</button>)}</div>{mode!=='demo'&&<div className="fields"><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label></div>}{mode!=='login'&&fields()}<button className="primary wide" onClick={enter}>Continue to Genie →</button>{error&&<p className="error">{error}</p>}</section></main>;
+if(!token)return <main className="welcome"><ThemeToggle/><div className="welcomeArt"><div className="brand"><span>✦</span> twiggy genie</div><h1>Good food.<br/>Less searching.<br/><em>More living.</em></h1><p>Your cravings, dietary preferences and budget — in one conversation.</p><div className="foodstack"><div>🥘</div><div>🍜</div><div>🥗</div></div><small>AI-powered ordering · Built with MCP</small></div><section className="welcomeForm"><div className="overline">LET’S GET YOU FED</div><h2>Your table awaits.</h2><p>Set up your preferences to get started.</p><div className="tabs">{['demo','signup','login'].map(m=><button key={m} className={mode===m?'active':''} onClick={()=>setMode(m)}>{m==='demo'?'Quick demo':m==='signup'?'Sign up':'Log in'}</button>)}</div>{mode!=='demo'&&<div className="fields"><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label></div>}{mode!=='login'&&fields()}<button className="primary wide" onClick={enter}>Continue to Genie →</button>{error&&<p className="error">{error}</p>}</section></main>;
 return <main className="shell"><aside className="sidebar"><div className="brand"><span>✦</span> twiggy genie</div><div className="side-label">WORKSPACE</div><button className="nav active" disabled={busy} onClick={()=>openChat()}>✦ &nbsp; New conversation</button><button className="nav" onClick={()=>setEdit(true)}>◉ &nbsp; My preferences</button><div className="side-label">CONVERSATIONS</div>
 <nav className="savedChats" aria-label="Saved conversations">
 {threads.map(chat=><button key={chat.id} className="nav" title={chat.title} aria-label={'Open conversation: '+chat.title} aria-current={chat.id===active?'page':undefined} disabled={busy} onClick={()=>openChat(chat.id)}>{chat.title}</button>)}
 </nav><div className="side-label">YOUR PREFERENCES</div><div className="profileCard"><strong>📍 {profile.city}</strong><span>{profile.address}</span><div className="chips"><span>{profile.diet}</span><span>₹{profile.budget}</span>{profile.allergens.map(a=><span key={a}>{a} free</span>)}</div></div><div className="safe"><span>🛡</span><div><b>Safety first</b><small>Diet and allergies are enforced at checkout.</small></div></div><button className="nav logout" disabled={busy} onClick={()=>{revision.current++;setThreads([]);setActive('');setPending(false);setOrders([]);setProfile(blank);setText('');setError('');setEmail('');setMode('login');sessionStorage.removeItem('twiggy-token');setToken('');setMessages([starter]);setCart({items:[],total:0,eta_minutes:0,budget:500})}}>Sign out</button></aside><section className="chat"><header><select aria-label="Switch conversation" className="chatPicker" disabled={busy} value={active} onChange={e=>openChat(e.target.value||undefined)}>
 <option value="">+ New conversation</option>
 {threads.map(chat=><option key={chat.id} value={chat.id}>{chat.title}</option>)}
-</select><div><b>Genie</b><small> <i/> Ready to help</small></div><button className="iconBtn" onClick={()=>setVoice(!voice)} title="Toggle spoken replies">{voice?'🔊':'🔇'}</button><button className="iconBtn mobile" onClick={()=>setEdit(true)}>⚙</button></header><div className="thread">
+</select><div><b>Genie</b><small> <i/> Ready to help</small></div><ThemeToggle/><button className="iconBtn" onClick={()=>setVoice(!voice)} title="Toggle spoken replies">{voice?'🔊':'🔇'}</button><button className="iconBtn mobile" onClick={()=>setEdit(true)}>⚙</button></header><div className="thread">
 {orders.filter(o=>!['DELIVERED','CANCELLED'].includes(o.status)).map(o=>
   <div className="trackingNotice" role="status" key={o.order_id}>
     <b>{orderCount(o)} &middot; {o.status.replaceAll('_',' ').toLowerCase()} &middot; &#8377;{o.total}</b>
