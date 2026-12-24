@@ -1,6 +1,6 @@
 # Twiggy Genie ✦
 
-**Safe agentic food ordering over MCP** — India AI Open, Round 2 (AI Engineer Build), submission deadline 26 December 2026.
+**Safe agentic food ordering over MCP** — India AI Open, Round 2 (AI Engineer Build).
 
 Genie connects a Next.js chat experience and any Streamable HTTP MCP client to the same FastAPI commerce policy. It operates a **simulated** food delivery service, not a real payment or restaurant network.
 
@@ -36,7 +36,7 @@ docker compose up --build
 
 The compose stack runs PostgreSQL 16, FastAPI/MCP on :8000 and Next on :3000. For running Python directly with PostgreSQL, export `DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB` before starting Uvicorn. For Gemini, export your own `GEMINI_API_KEY` and optional `GEMINI_MODEL` (default gemini-2.5-flash-lite). The key is server-only. Without it, Genie deliberately uses an offline parser. The Gemini path uses LangGraph for structured intent extraction; deterministic code executes MCP calls. This is not an unconstrained LLM tool loop.
 
-The supplied synthetic dataset is included under `data/twiggy_genie_v1/`. IDs are unchanged. The download script can restore the dataset if required.
+The original dataset is downloaded separately rather than republished to GitHub. IDs are unchanged. The private project archive may include the supplied dataset for immediate local use.
 
 ## Required evaluator endpoint
 
@@ -103,7 +103,7 @@ python scripts/evaluate.py
 python -m pytest -q tests
 ```
 
-The script runs all 40 supplied requests through live SSE chat and the real MCP HTTP client, reads cart/order state independently, checks constraints, and sends a separate yes on preview cases. It records a row per case in `eval-results.json`. A refusal is not silently scored as successful when the expected behavior requires a preview. Metrics below are from a local deterministic-fallback run, not an external judge or Gemini run.
+The 25 December 2026 evaluation used an isolated local SQLite database, with both model providers disabled. To reproduce the offline mode, leave both API keys blank and set DATABASE_URL to a fresh SQLite file before starting the server. The script runs all 40 supplied requests through live SSE chat and the real MCP HTTP client, reads cart/order state independently, checks constraints, and sends a separate yes on preview cases. It records a row per case in `eval-results.json`. A refusal is not silently scored as successful when the expected behavior requires a preview. Metrics below are from a local deterministic-fallback run, not an external judge or Gemini run.
 
 | Metric | Measured result |
 |---|---:|
@@ -111,10 +111,10 @@ The script runs all 40 supplied requests through live SSE chat and the real MCP 
 | Passed | 36 |
 | Task success | 90% |
 | Constraint violations | 0 |
-| Mean MCP tool calls | 3.90 |
-| Mean latency, including separate confirmation where applicable | 187.97 ms |
+| Mean MCP tool calls | 3.70 |
+| Mean latency, including separate confirmation where applicable | 804.00 ms |
 | LLM API cost | USD 0 (offline; no Gemini calls) |
-| Security/integration suite | 13 passed |
+| Security/integration suite | 22 passed |
 
 ### Failure analysis and changes
 
@@ -129,7 +129,7 @@ These four strict failures remain visible instead of being adjusted away. All su
 - Backend: deploy the root Dockerfile on a container host supporting persistent HTTPS and long-running SSE. Set DATABASE_URL to your managed PostgreSQL, GEMINI_API_KEY privately (optional), INTERNAL_MCP_URL=http://127.0.0.1:8000/mcp, ENABLE_EVAL_TOKEN=true for judging. Set CORS_ORIGINS to your frontend URL. Backend deployment must be accessible without interactive sign-in.
 - Frontend: deploy web/ to Vercel or another Next-compatible host. Set BACKEND_URL to the deployed HTTPS backend **before building**, then rebuild. For the Docker frontend specify BACKEND_URL at build time; Compose provides its internal network address.
 - Confirm /health and /api/eval/token externally, connect Inspector to HTTPS /mcp, run evals against the deployed base URL, and test an actual browser. Do not claim hosted status until verified.
-- CI is configured with a PostgreSQL service and frontend build; the local environment used SQLite and did not have a PostgreSQL server or Docker available.
+- CI is configured with a PostgreSQL service and frontend build; the reported evaluation used SQLite. PostgreSQL has also been exercised locally.
 
 ## Scope and limitations
 
@@ -138,4 +138,11 @@ These four strict failures remain visible instead of being adjusted away. All su
 - Prices are exact rupee totals from the dataset; no invented tax/delivery fees. Budget is a hard cap until the user explicitly edits profile; over ₹2,000 requires an extra preview acknowledgement. For external MCP, a bearer client can claim acknowledgement; proof of a human turn is only enforced by the first-party chat.
 - Voice input/output uses Web Speech API where available. Hinglish support is limited in offline parser; Gemini is optional for broader understanding. Preference memory supports "usual" from recent order history. Group orders and weather are not implemented.
 - User state is a per-user transactional JSON record; it is intentionally small for a simulator. Production should normalize orders/items and use migrations, token expiry/revocation, rate limits, persistent conversation locking, structured audit, address geocoding and privacy review.
-- Gemini and live PostgreSQL were not exercised locally; report metrics only for the offline SQLite environment. Browser smoke script is provided but Chromium was unavailable in this environment. The TypeScript production build and Next.js production HTTP proxy smoke (token, SSE preview and confirmed order) passed.
+
+## Verification
+
+The official MCP Inspector CLI discovered all nine tools and called view_cart with a fresh bearer token on the local PostgreSQL-backed service. The eight tools in the required contract are present. The ninth tool, update_cart_item, supports multi-turn edits. Use a fresh token when repeating the Inspector check.
+
+The browser uses SSE for order updates. One order may contain multiple restaurants. Its estimate is the maximum item ETA, assuming parallel preparation. STATUS_INTERVAL defaults to 15 seconds per simulated status. Pricing and constraints are checked again before checkout.
+
+See [the requirement audit](REQUIREMENTS_AUDIT.md) for coverage, test scope and remaining verification.

@@ -1,5 +1,9 @@
 .git
 .env
+.env.*
+.venv
+artifacts
+.pytest_cache
 *.db
 web
 data

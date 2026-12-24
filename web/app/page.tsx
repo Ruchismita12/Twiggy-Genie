@@ -10,18 +10,134 @@ const starter:Message={role:'genie',text:'Hi! I’m Genie, your food-ordering as
 const ideas=[['🌶️','Something spicy','Something spicy under ₹300 in 30 minutes'],['🥗','Light & healthy','A light vegetarian lunch'],['🍜','Dinner plans','Chinese food under ₹350'],['🍨','Sweet treat','A dessert under ₹150']];
 export default function Home(){
 const [token,setToken]=useState(''),[profile,setProfile]=useState<Profile>(blank),[messages,setMessages]=useState<Message[]>([starter]),[text,setText]=useState(''),[cart,setCart]=useState<Cart>({items:[],total:0,eta_minutes:0,budget:500}),[orders,setOrders]=useState<Order[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState('demo'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[edit,setEdit]=useState(false),[voice,setVoice]=useState(false),[pending,setPending]=useState(false);
+type Thread={id:string;title:string};
+type Snapshot={conversations:Thread[];active_id:string;messages:Message[];profile:Profile;pending:boolean;cart:Cart};
+const [threads,setThreads]=useState<Thread[]>([]);
+const [active,setActive]=useState('');
+const revision=useRef(0);
+function showChat(data:Snapshot){
+  revision.current++;
+  setThreads(data.conversations);setActive(data.active_id);
+  setProfile(data.profile);setCart(data.cart);
+  setMessages([starter,...data.messages]);setPending(data.pending);
+  setText('');setError('');
+}
 const end=useRef<HTMLDivElement>(null);
 const api=async(path:string,body?:unknown,method='POST',tk=token)=>{const r=await fetch('/api/'+path,{method:body===undefined?'GET':method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await r.json();if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:'Request failed');return data};
-const refresh=async(t=token)=>{try{const [c,o]=await Promise.all([api('cart',undefined,'GET',t),api('orders',undefined,'GET',t)]);setCart(c);setOrders(o)}catch{}};
-useEffect(()=>{const t=sessionStorage.getItem('twiggy-token');if(t){api('profile',undefined,'GET',t).then(p=>{setProfile(p);setToken(t);refresh(t)}).catch(()=>sessionStorage.removeItem('twiggy-token'))}},[]);
-useEffect(()=>{if(token){const id=setInterval(()=>refresh(),2500);return()=>clearInterval(id)}},[token]);
+const refresh=async(t=token)=>{const current=revision.current;try{const [c,o]=await Promise.all([api('cart',undefined,'GET',t),api('orders',undefined,'GET',t)]);if(current===revision.current){setCart(c);setOrders(o)}}catch{}};
+const [restoring,setRestoring]=useState(true);
+const [restoreError,setRestoreError]=useState(false);
+const [attempt,setAttempt]=useState(0);
+function resume(t:string){
+  sessionStorage.setItem('twiggy-token',t);
+  setRestoreError(false);
+  setRestoring(true);
+  setAttempt(n=>n+1);
+}
+useEffect(()=>{
+  const t=sessionStorage.getItem('twiggy-token');
+  if(!t){setRestoring(false);return}
+  const controller=new AbortController();
+  async function restore(){
+    try{
+      const r=await fetch('/api/chat/history',{cache:'no-store',signal:controller.signal,headers:{Authorization:'Bearer '+t}});
+      if(controller.signal.aborted)return;
+      if(r.status===401){
+        sessionStorage.removeItem('twiggy-token');
+        setMode('login');
+        setError('Please sign in again to open your conversation.');
+        return;
+      }
+      if(!r.ok)throw Error();
+      const data=await r.json();
+      if(controller.signal.aborted)return;
+      showChat(data);
+      setToken(t!);
+      void refresh(t!);
+    }catch{
+      if(!controller.signal.aborted)setRestoreError(true);
+    }finally{
+      if(!controller.signal.aborted)setRestoring(false);
+    }
+  }
+  void restore();
+  return ()=>controller.abort();
+},[attempt]);
+async function openChat(id?:string){
+  if(busy||id===active)return;
+  setBusy(true);
+  try{
+    const data=await api(id?'chat/open/'+id:'chat/new',{});
+    showChat(data);
+  }catch{setError('Could not open the conversation. Please try again.')}
+  finally{setBusy(false)}
+}
+useEffect(()=>{
+  if(!token||busy)return;
+  let stopped=false;
+  let id=setTimeout(poll,5000);
+  async function poll(){
+    await refresh();
+    if(!stopped)id=setTimeout(poll,5000);
+  }
+  return ()=>{stopped=true;clearTimeout(id)};
+},[token,busy]);
 useEffect(()=>{const active=orders.find(o=>!['DELIVERED','CANCELLED'].includes(o.status));if(!active||!token)return;const ctrl=new AbortController();(async()=>{try{const r=await fetch('/api/orders/'+active.order_id+'/events',{headers:{Authorization:'Bearer '+token},signal:ctrl.signal});if(!r.body)return;const rd=r.body.getReader(),dec=new TextDecoder();let buf='';while(true){const x=await rd.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});let i;while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(line.startsWith('data: ')){const order=JSON.parse(line.slice(6));setOrders(prev=>prev.map(o=>o.order_id===order.order_id?order:o))}}}}catch{}})();return()=>ctrl.abort()},[token,orders.find(o=>!['DELIVERED','CANCELLED'].includes(o.status))?.order_id]);
-useEffect(()=>end.current?.scrollIntoView({behavior:'smooth'}),[messages]);
-async function enter(){setError('');try{const r=mode==='login'?await api('login',{email,password}):mode==='signup'?await api('signup',{email,password,profile}):await api('eval/token',{...profile,address:profile.address||'City centre (demo address)'});setToken(r.token);sessionStorage.setItem('twiggy-token',r.token);setProfile(await api('profile',undefined,'GET',r.token));refresh(r.token)}catch(e){setError(String(e))}}
+useEffect(() => {
+  void end.current?.scrollIntoView({behavior: 'smooth'});
+}, [messages]);
+async function enter(){
+  setError('');
+  const preferences={...profile,address:profile.address.trim()||'City centre (demo address)'};
+  try{
+    const r=mode==='login'?await api('login',{email,password}):mode==='signup'
+      ?await api('signup',{email,password,profile:preferences})
+      :await api('eval/token',preferences);
+    setPassword('');
+    resume(r.token);
+  }catch(e){setError(String(e))}
+}
 function updateMessage(fn:(m:Message)=>Message){setMessages(prev=>prev.map((m,i)=>i===prev.length-1?fn(m):m))}
-async function send(value=text){if(!value.trim()||busy||!token)return;setText('');setBusy(true);setPending(false);setError('');setMessages(old=>[...old,{role:'user',text:value,tools:[]},{role:'genie',text:'',tools:[]}]);try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:value})});if(!r.ok||!r.body)throw Error('Chat unavailable');const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';while(true){const {done,value:chunk}=await reader.read();if(done)break;buffer+=decoder.decode(chunk,{stream:true});let split;while((split=buffer.indexOf('\n\n'))>=0){const line=buffer.slice(0,split);buffer=buffer.slice(split+2);if(!line.startsWith('data: '))continue;const event=JSON.parse(line.slice(6));if(event.type==='tool')updateMessage(m=>({...m,tools:[...m.tools,event.tool]}));if(event.type==='delta')updateMessage(m=>({...m,text:m.text+event.text}));if(event.type==='done'){updateMessage(m=>({...m,text:event.message}));setPending(event.kind==='preview');if(voice&&'speechSynthesis'in window){const utter=new SpeechSynthesisUtterance(event.message);utter.lang='en-IN';speechSynthesis.speak(utter)}}if(event.type==='error')throw Error(event.message)}}await refresh()}catch(e){updateMessage(m=>({...m,text:'Something went wrong. Please try again.'}));setError(String(e))}finally{setBusy(false)}}
+async function send(value=text){if(!value.trim()||busy||!token)return;if(messages.length===1)setThreads(old=>old.map(chat=>chat.id===active?{...chat,title:value.trim().slice(0,72)}:chat));
+setText('');setBusy(true);setPending(false);setError('');setMessages(old=>[...old,{role:'user',text:value,tools:[]},{role:'genie',text:'',tools:[]}]);
+const controller=new AbortController();
+const deadline=setTimeout(()=>controller.abort(),60000);
+let failure='The connection was interrupted. Check your cart and orders before retrying.';
+try{const r=await fetch('/api/chat',{signal:controller.signal,method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:value,conversation_id:active})});if(r.status===401)failure='Your session expired. Sign in again to continue.';if(!r.ok||!r.body)throw Error('Chat unavailable');const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';while(true){const {done,value:chunk}=await reader.read();if(done)throw Error('Incomplete response');buffer+=decoder.decode(chunk,{stream:true});let split;while((split=buffer.indexOf('\n\n'))>=0){const line=buffer.slice(0,split);buffer=buffer.slice(split+2);if(!line.startsWith('data: '))continue;const event=JSON.parse(line.slice(6));if(event.type==='tool')updateMessage(m=>({...m,tools:[...m.tools,event.tool]}));if(event.type==='delta')updateMessage(m=>({...m,text:m.text+event.text}));if(event.type==='done'&&event.message){clearTimeout(deadline);updateMessage(m=>({...m,text:event.message}));setPending(event.kind==='preview');if(voice&&'speechSynthesis'in window){const utter=new SpeechSynthesisUtterance(event.message);utter.lang='en-IN';speechSynthesis.speak(utter)}
+        void reader.cancel().catch(()=>{});
+        void refresh();
+        return;
+      }
+      if(event.type==='error'){
+        failure=event.message||failure;
+        throw Error(failure);
+      }
+    }
+  }
+}catch{
+  if(controller.signal.aborted)failure='The request timed out. Check your cart and orders before retrying.';
+  updateMessage(m=>({...m,text:failure}));
+}finally{
+  clearTimeout(deadline);
+  setBusy(false);
+}
+}
 function mic(){const w=window as any;const Speech=w.SpeechRecognition||w.webkitSpeechRecognition;if(!Speech){setError('Speech recognition is not supported in this browser.');return}const rec=new Speech();rec.lang='en-IN';rec.onresult=(e:any)=>setText(e.results[0][0].transcript);rec.onerror=()=>setError('Microphone unavailable.');rec.start()}
 function fields(){return <div className="fields"><label>City<select value={profile.city} onChange={e=>setProfile({...profile,city:e.target.value})}>{['Mumbai','Bengaluru','Delhi','Hyderabad','Chennai','Pune'].map(c=><option key={c}>{c}</option>)}</select></label><label>Diet<select value={profile.diet} onChange={e=>setProfile({...profile,diet:e.target.value})}>{['veg','jain','eggetarian','nonveg'].map(d=><option key={d}>{d}</option>)}</select></label><label>Default budget (₹)<input type="number" min="1" value={profile.budget} onChange={e=>setProfile({...profile,budget:+e.target.value})}/></label><label>Address<input placeholder="Delivery address" value={profile.address} onChange={e=>setProfile({...profile,address:e.target.value})}/></label><label className="wide">Allergies<div className="chips">{['peanut','tree_nut','dairy','gluten','soy','egg','shellfish'].map(a=><button key={a} type="button" className={profile.allergens.includes(a)?'selected':''} onClick={()=>setProfile({...profile,allergens:profile.allergens.includes(a)?profile.allergens.filter(x=>x!==a):[...profile.allergens,a]})}>{a.replace('_',' ')}</button>)}</div></label></div>}
+if(restoring||restoreError)return <main style={{minHeight:'100vh',display:'grid',placeItems:'center'}}><section role="status">
+  {restoreError?<><p>Couldn?t load your conversation.</p><button onClick={()=>resume(sessionStorage.getItem('twiggy-token')!)}>Retry</button></>:<p>Opening your chat?</p>}
+</section></main>;
 if(!token)return <main className="welcome"><div className="welcomeArt"><div className="brand"><span>✦</span> twiggy genie</div><h1>Good food.<br/>Less searching.<br/><em>More living.</em></h1><p>Your cravings, dietary preferences and budget — in one conversation.</p><div className="foodstack"><div>🥘</div><div>🍜</div><div>🥗</div></div><small>AI-powered ordering · Built with MCP</small></div><section className="welcomeForm"><div className="overline">LET’S GET YOU FED</div><h2>Your table awaits.</h2><p>Set up your preferences to get started.</p><div className="tabs">{['demo','signup','login'].map(m=><button key={m} className={mode===m?'active':''} onClick={()=>setMode(m)}>{m==='demo'?'Quick demo':m==='signup'?'Sign up':'Log in'}</button>)}</div>{mode!=='demo'&&<div className="fields"><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label></div>}{mode!=='login'&&fields()}<button className="primary wide" onClick={enter}>Continue to Genie →</button>{error&&<p className="error">{error}</p>}</section></main>;
-return <main className="shell"><aside className="sidebar"><div className="brand"><span>✦</span> twiggy genie</div><div className="side-label">WORKSPACE</div><button className="nav active" onClick={()=>{setMessages([starter]);setPending(false)}}>✦ &nbsp; New conversation</button><button className="nav" onClick={()=>setEdit(true)}>◉ &nbsp; My preferences</button><div className="side-label">YOUR PREFERENCES</div><div className="profileCard"><strong>📍 {profile.city}</strong><span>{profile.address}</span><div className="chips"><span>{profile.diet}</span><span>₹{profile.budget}</span>{profile.allergens.map(a=><span key={a}>{a} free</span>)}</div></div><div className="safe"><span>🛡</span><div><b>Safety first</b><small>Diet and allergies are enforced at checkout.</small></div></div><button className="nav logout" onClick={()=>{sessionStorage.removeItem('twiggy-token');setToken('');setMessages([starter]);setCart({items:[],total:0,eta_minutes:0,budget:500})}}>Sign out</button></aside><section className="chat"><header><div><b>Genie</b><small> <i/> Ready to help</small></div><button className="iconBtn" onClick={()=>setVoice(!voice)} title="Toggle spoken replies">{voice?'🔊':'🔇'}</button><button className="iconBtn mobile" onClick={()=>setEdit(true)}>⚙</button></header><div className="thread">{messages.length===1&&<div className="intro"><div className="genieIcon">✦</div><h1>What are you craving?</h1><p>Discover meals that fit your day.</p><div className="ideas">{ideas.map(([icon,title,desc])=><button key={title} onClick={()=>send(desc)}><span>{icon}</span><b>{title}</b><small>{desc}</small></button>)}</div></div>}{messages.map((m,i)=><div key={i} className={'message '+m.role}>{m.role==='genie'&&<div className="avatar">✦</div>}<div className="bubble">{m.tools.length>0&&<div className="trace">{m.tools.map((tool,j)=><span key={j}>✓ {tool.replaceAll('_',' ')}</span>)}</div>}<p>{m.text||'Thinking…'}</p></div></div>)}{pending&&!busy&&<div className="confirm"><button className="primary" onClick={()=>send('yes')}>Confirm order</button><button onClick={()=>send('no')}>Not now</button></div>}<div ref={end}/></div><div className="composer">{error&&<small className="error">{error}</small>}<form onSubmit={e=>{e.preventDefault();send()}}><button type="button" onClick={mic} title="Voice input" aria-label="Voice input">🎙️</button><input value={text} onChange={e=>setText(e.target.value)} placeholder="Tell Genie what you’re craving…" disabled={busy}/><button className="send" disabled={busy||!text.trim()} type="submit">↑</button></form><small>Genie checks your diet, allergies, and budget before ordering.</small></div></section><aside className="cart"><div className="cartHead"><h2>Your cart</h2><span>{cart.items.length} items</span></div>{cart.items.length===0?<div className="empty"><div>🛍️</div><h3>Nothing in your cart yet</h3><p>Ask Genie to find something delicious.</p></div>:<>{cart.items.map(i=><div className="item" key={i.id}><div className="itemEmoji">🍽</div><div><b>{i.name}</b><small>{i.restaurant_name}</small><small>Qty {i.quantity} · {i.eta_minutes} min</small></div><strong>₹{i.line_total}</strong></div>)}<div className="totals"><span>Estimated delivery</span><b>{cart.eta_minutes} min</b><span>Total</span><strong>₹{cart.total}</strong><span>Budget</span><b>₹{cart.budget}</b></div></>}<div className="orders"><h3>Order tracking</h3>{orders.length?orders.slice().reverse().map(o=><div className="order" key={o.order_id}><b>{o.items[0]?.name}</b><small>{o.order_id} · ₹{o.total}</small><div className="status">{o.status.replaceAll('_',' ')}</div><div className="steps">{['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'].map((s,i)=><i key={s} className={i<=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'].indexOf(o.status)?'done':''}/>)}</div></div>):<p>No recent orders.</p>}</div></aside>{edit&&<div className="overlay"><section className="modal"><div className="row"><h2>Your preferences</h2><button onClick={()=>setEdit(false)}>✕</button></div>{fields()}<p>Saving preferences clears any existing cart and confirmation.</p><button className="primary" onClick={async()=>{try{await api('profile',profile,'PUT');setEdit(false);setPending(false);refresh()}catch(e){setError(String(e))}}}>Save preferences</button></section></div>}</main>
+return <main className="shell"><aside className="sidebar"><div className="brand"><span>✦</span> twiggy genie</div><div className="side-label">WORKSPACE</div><button className="nav active" disabled={busy} onClick={()=>openChat()}>✦ &nbsp; New conversation</button><button className="nav" onClick={()=>setEdit(true)}>◉ &nbsp; My preferences</button><div className="side-label">CONVERSATIONS</div>
+<nav className="savedChats" aria-label="Saved conversations">
+{threads.map(chat=><button key={chat.id} className="nav" title={chat.title} aria-current={chat.id===active?'page':undefined} disabled={busy} onClick={()=>openChat(chat.id)}>{chat.title}</button>)}
+</nav><div className="side-label">YOUR PREFERENCES</div><div className="profileCard"><strong>📍 {profile.city}</strong><span>{profile.address}</span><div className="chips"><span>{profile.diet}</span><span>₹{profile.budget}</span>{profile.allergens.map(a=><span key={a}>{a} free</span>)}</div></div><div className="safe"><span>🛡</span><div><b>Safety first</b><small>Diet and allergies are enforced at checkout.</small></div></div><button className="nav logout" disabled={busy} onClick={()=>{revision.current++;setThreads([]);setActive('');setPending(false);setOrders([]);setProfile(blank);setText('');setError('');setEmail('');setMode('login');sessionStorage.removeItem('twiggy-token');setToken('');setMessages([starter]);setCart({items:[],total:0,eta_minutes:0,budget:500})}}>Sign out</button></aside><section className="chat"><header><select aria-label="Switch conversation" className="chatPicker" disabled={busy} value={active} onChange={e=>openChat(e.target.value||undefined)}>
+<option value="">+ New conversation</option>
+{threads.map(chat=><option key={chat.id} value={chat.id}>{chat.title}</option>)}
+</select><div><b>Genie</b><small> <i/> Ready to help</small></div><button className="iconBtn" onClick={()=>setVoice(!voice)} title="Toggle spoken replies">{voice?'🔊':'🔇'}</button><button className="iconBtn mobile" onClick={()=>setEdit(true)}>⚙</button></header><div className="thread">
+{orders.filter(o=>!['DELIVERED','CANCELLED'].includes(o.status)).map(o=>
+  <div className="trackingNotice" role="status" key={o.order_id}>
+    <b>{o.items[0]?.name}</b> ? {o.status.replaceAll('_',' ').toLowerCase()} ? ?{o.total}
+  </div>)}
+{messages.length===1&&<div className="intro"><div className="genieIcon">✦</div><h1>What are you craving?</h1><p>Discover meals that fit your day.</p><div className="ideas">{ideas.map(([icon,title,desc])=><button key={title} onClick={()=>send(desc)}><span>{icon}</span><b>{title}</b><small>{desc}</small></button>)}</div></div>}{messages.map((m,i)=><div key={i} className={'message '+m.role}>{m.role==='genie'&&<div className="avatar">✦</div>}<div className="bubble">{m.tools.length>0&&<div className="trace">{m.tools.map((tool,j)=><span key={j}>✓ {tool.replaceAll('_',' ')}</span>)}</div>}<p>{m.text||'Thinking…'}</p></div></div>)}{!pending&&!busy&&cart.items.length>0&&<div className="confirm"><button className="primary" onClick={()=>send('Review cart')}>Review cart</button></div>}{pending&&!busy&&<div className="confirm"><button className="primary" onClick={()=>send('yes')}>Confirm order</button><button onClick={()=>send('no')}>Not now</button></div>}<div ref={end}/></div><div className="composer">{error&&<small className="error">{error}</small>}<form onSubmit={e=>{e.preventDefault();send()}}><button type="button" onClick={mic} title="Voice input" aria-label="Voice input">🎙️</button><input value={text} onChange={e=>setText(e.target.value)} placeholder="Tell Genie what you’re craving…" disabled={busy}/><button className="send" disabled={busy||!text.trim()} type="submit">↑</button></form><small>Genie checks your diet, allergies, and budget before ordering.</small></div></section><aside className="cart"><div className="cartHead"><h2>Your cart</h2><span>{cart.items.reduce((sum,item)=>sum+item.quantity,0)} {cart.items.length===1&&cart.items[0].quantity===1?'item':'items'}</span></div>{cart.items.length===0?<div className="empty"><div>🛍️</div><h3>Nothing in your cart yet</h3><p>Ask Genie to find something delicious.</p></div>:<>{cart.items.map(i=><div className="item" key={i.id}><div className="itemEmoji">🍽</div><div><b>{i.name}</b><small>{i.restaurant_name}</small><small>Qty {i.quantity} · {i.eta_minutes} min</small></div><strong>₹{i.line_total}</strong></div>)}<div className="totals"><span>Estimated delivery</span><b>{cart.eta_minutes} min</b><span>Total</span><strong>₹{cart.total}</strong><span>Budget</span><b>₹{cart.budget}</b></div></>}<div className="orders"><h3>Order tracking</h3>{orders.length?orders.slice().reverse().map(o=><div className="order" key={o.order_id}><b>{o.items[0]?.name}</b><small>{o.order_id} · ₹{o.total}</small><div className="status">{o.status.replaceAll('_',' ')}</div><div className="steps">{['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'].map((s,i)=><i key={s} className={i<=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'].indexOf(o.status)?'done':''}/>)}</div></div>):<p>No recent orders.</p>}</div></aside>{edit&&<div className="overlay"><section className="modal"><div className="row"><h2>Your preferences</h2><button onClick={()=>setEdit(false)}>✕</button></div>{fields()}<p>Saving preferences clears any existing cart and confirmation.</p><button className="primary" onClick={async()=>{try{await api('profile',profile,'PUT');setEdit(false);setPending(false);refresh()}catch(e){setError(String(e))}}}>Save preferences</button></section></div>}</main>
 }

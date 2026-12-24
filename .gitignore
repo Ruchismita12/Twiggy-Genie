@@ -8,3 +8,7 @@ __pycache__/
 .venv/
 node_modules/
 .next/
+.vercel/
+artifacts/
+*.tsbuildinfo
+data/twiggy_genie_v1/

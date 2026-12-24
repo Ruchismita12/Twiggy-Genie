@@ -2,6 +2,7 @@
 import os, json, math, time, secrets, hashlib, hmac, sqlite3, re
 from pathlib import Path
 from contextlib import contextmanager
+from .food import matches
 from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
@@ -45,7 +46,21 @@ def verify_password(password,stored):
 
 DB=os.getenv('DATABASE_URL','sqlite:///twiggy.db')
 PG=DB.startswith(('postgresql://','postgres://'))
+pool=None
+@contextmanager
+def database_pool():
+    global pool
+    if not PG:
+        yield
+        return
+    from psycopg_pool import ConnectionPool
+    with ConnectionPool(DB,min_size=1,max_size=6,check=ConnectionPool.check_connection) as active:
+        pool=active
+        try: yield
+        finally: pool=None
+
 def conn():
+    if pool is not None:return pool.connection()
     if PG:
         import psycopg
         return psycopg.connect(DB)
@@ -59,9 +74,9 @@ def init():
         execute(c,'CREATE TABLE IF NOT EXISTS restaurants (id TEXT PRIMARY KEY, city TEXT NOT NULL, payload TEXT NOT NULL)')
         execute(c,'CREATE TABLE IF NOT EXISTS dishes (id TEXT PRIMARY KEY, restaurant_id TEXT NOT NULL REFERENCES restaurants(id), payload TEXT NOT NULL)')
         if execute(c,'SELECT COUNT(*) FROM restaurants').fetchone()[0]!=len(R):
-            for r in R.values():execute(c,'INSERT INTO restaurants VALUES (?,?,?) ON CONFLICT (id) DO UPDATE SET city=excluded.city,payload=excluded.payload',(r['id'],r['city'],json.dumps(r)))
+            c.cursor().executemany('INSERT INTO restaurants VALUES (?,?,?) ON CONFLICT (id) DO UPDATE SET city=excluded.city,payload=excluded.payload'.replace('?', '%s' if PG else '?'), [(r['id'],r['city'],json.dumps(r)) for r in R.values()])
         if execute(c,'SELECT COUNT(*) FROM dishes').fetchone()[0]!=len(D):
-            for d in D.values():execute(c,'INSERT INTO dishes VALUES (?,?,?) ON CONFLICT (id) DO UPDATE SET restaurant_id=excluded.restaurant_id,payload=excluded.payload',(d['id'],d['restaurant_id'],json.dumps(d)))
+            c.cursor().executemany('INSERT INTO dishes VALUES (?,?,?) ON CONFLICT (id) DO UPDATE SET restaurant_id=excluded.restaurant_id,payload=excluded.payload'.replace('?', '%s' if PG else '?'), [(d['id'],d['restaurant_id'],json.dumps(d)) for d in D.values()])
 def new_user(profile,email=None,password=None):
     token=secrets.token_urlsafe(32); uid=secrets.token_hex(16)
     state={'profile':profile.model_dump(),'cart':{},'version':0,'confirm':None,'high_challenge':None,'orders':{},'chat':{},'limits':{}}
@@ -86,7 +101,9 @@ def state(token):
         if not row: fail('Unauthorized')
         s=json.loads(row[1])
         yield s
-        execute(c,'UPDATE users SET state=? WHERE id=?',(json.dumps(s),row[0]))
+        updated=json.dumps(s)
+        if updated!=row[1]:
+            execute(c,'UPDATE users SET state=? WHERE id=?',(updated,row[0]))
 def safe(d,p):
     if p['diet'] in ('veg','jain') and d['veg_type']!='veg':return False
     if p['diet']=='jain' and not d['jain_friendly']:return False
@@ -141,7 +158,7 @@ def menu(s,restaurant_id=None,query=None,cuisine=None,max_price=None,max_eta_min
         r=R[d['restaurant_id']]
         if r['city']!=p['city'] or not r['is_open'] or (restaurant_id and r['id']!=restaurant_id):continue
         if cuisine and cuisine.lower() not in r['cuisine'].lower():continue
-        if query and query.lower() not in d['name'].lower():continue
+        if query and not matches(d['name'],query):continue
         if not safe(d,p):continue
         if max_price is not None and d['price']>max_price:continue
         if min_rating is not None and d['rating']<min_rating:continue
@@ -161,7 +178,8 @@ def add(s,dish_id,quantity=1,replace=False):
     if not 1<=quantity<=100:fail('Quantity must be 1–100')
     d=D[dish_id];validate(d,s)
     old={} if replace else dict(s['cart'])
-    if old and any(D[x]['restaurant_id']!=d['restaurant_id'] for x in old):fail('Cart belongs to another restaurant; clear or replace it')
+    for existing in old:
+        validate(D[existing],s)
     old[dish_id]=old.get(dish_id,0)+quantity
     if old[dish_id]>100:fail('Quantity too large')
     if sum(D[x]['price']*q for x,q in old.items())>cap(s):fail('Cart exceeds budget; explicitly update your budget first')

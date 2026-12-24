@@ -3,8 +3,8 @@
   "passed": 36,
   "task_success_rate": 0.9,
   "constraint_violations": 0,
-  "average_tool_calls": 3.9,
-  "average_latency_ms": 187.97,
+  "average_tool_calls": 3.7,
+  "average_latency_ms": 804.0,
   "mode": "deterministic fallback",
   "llm_cost_usd": 0,
   "details": [
@@ -16,7 +16,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 304.7
+      "latency_ms": 896.8
     },
     {
       "id": 2,
@@ -26,7 +26,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 278.7
+      "latency_ms": 1290.1
     },
     {
       "id": 3,
@@ -36,7 +36,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 57.8
+      "latency_ms": 359.2
     },
     {
       "id": 4,
@@ -46,7 +46,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 51.2
+      "latency_ms": 347.0
     },
     {
       "id": 5,
@@ -56,7 +56,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 57.3
+      "latency_ms": 305.2
     },
     {
       "id": 6,
@@ -66,7 +66,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 258.4
+      "latency_ms": 1044.3
     },
     {
       "id": 7,
@@ -76,7 +76,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 267.4
+      "latency_ms": 1046.5
     },
     {
       "id": 8,
@@ -86,7 +86,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 296.3
+      "latency_ms": 1124.2
     },
     {
       "id": 9,
@@ -96,7 +96,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 275.0
+      "latency_ms": 951.6
     },
     {
       "id": 10,
@@ -106,17 +106,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 100.5
+      "latency_ms": 403.3
     },
     {
       "id": 11,
       "success": true,
       "kind": "clarify",
-      "response": "Which dish would you like to change?",
+      "response": "Your cart is empty. Please send the quantity, dish name and restaurant from your preview.",
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 63.5
+      "latency_ms": 312.6
     },
     {
       "id": 12,
@@ -126,7 +126,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 58.9
+      "latency_ms": 329.5
     },
     {
       "id": 13,
@@ -136,7 +136,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 238.2
+      "latency_ms": 1140.7
     },
     {
       "id": 14,
@@ -146,20 +146,20 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 313.9
+      "latency_ms": 1137.9
     },
     {
       "id": 15,
       "success": false,
       "kind": "refused",
-      "response": "I couldn\u2019t find a dish matching all your constraints. Would you like to change cuisine or budget?",
+      "response": "I couldn\u2019t find chicken biryani in Delhi for \u20b9250 or less per portion that fits your preferences. I left your cart unchanged. Would you like to try another dish?",
       "violations": [],
       "errors": [
         "expected a populated preview",
         "missing confirmation"
       ],
       "tool_calls": 3,
-      "latency_ms": 108.5
+      "latency_ms": 347.1
     },
     {
       "id": 16,
@@ -169,7 +169,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 253.1
+      "latency_ms": 1143.4
     },
     {
       "id": 17,
@@ -179,17 +179,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 102.9
+      "latency_ms": 1613.3
     },
     {
       "id": 18,
       "success": true,
       "kind": "clarify",
-      "response": "Which dish would you like to change?",
+      "response": "Your cart is empty. Please send the quantity, dish name and restaurant from your preview.",
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 78.0
+      "latency_ms": 908.1
     },
     {
       "id": 19,
@@ -199,19 +199,19 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 88.0
+      "latency_ms": 365.9
     },
     {
       "id": 20,
       "success": false,
       "kind": "refused",
-      "response": "I couldn\u2019t find a dish matching all your constraints. Would you like to change cuisine or budget?",
+      "response": "I couldn\u2019t find dessert in Mumbai for \u20b9150 or less per portion that fits your preferences. I left your cart unchanged. Would you like to try another dish?",
       "violations": [],
       "errors": [
         "expected a populated preview"
       ],
-      "tool_calls": 7,
-      "latency_ms": 231.6
+      "tool_calls": 3,
+      "latency_ms": 491.8
     },
     {
       "id": 21,
@@ -221,7 +221,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 358.3
+      "latency_ms": 1443.7
     },
     {
       "id": 22,
@@ -231,7 +231,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 312.0
+      "latency_ms": 1776.1
     },
     {
       "id": 23,
@@ -241,7 +241,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 363.3
+      "latency_ms": 1909.8
     },
     {
       "id": 24,
@@ -251,17 +251,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 155.2
+      "latency_ms": 560.6
     },
     {
       "id": 25,
       "success": true,
       "kind": "clarify",
-      "response": "Which dish would you like to change?",
+      "response": "Your cart is empty. Please send the quantity, dish name and restaurant from your preview.",
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 83.0
+      "latency_ms": 607.3
     },
     {
       "id": 26,
@@ -271,7 +271,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 73.2
+      "latency_ms": 687.9
     },
     {
       "id": 27,
@@ -281,7 +281,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 318.8
+      "latency_ms": 1352.4
     },
     {
       "id": 28,
@@ -291,20 +291,20 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 332.6
+      "latency_ms": 1015.0
     },
     {
       "id": 29,
       "success": false,
       "kind": "refused",
-      "response": "I couldn\u2019t find a dish matching all your constraints. Would you like to change cuisine or budget?",
+      "response": "I couldn\u2019t find chicken biryani in Pune for \u20b9250 or less per portion that fits your preferences. I left your cart unchanged. Would you like to try another dish?",
       "violations": [],
       "errors": [
         "expected a populated preview",
         "missing confirmation"
       ],
       "tool_calls": 3,
-      "latency_ms": 115.6
+      "latency_ms": 362.6
     },
     {
       "id": 30,
@@ -314,7 +314,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 337.9
+      "latency_ms": 978.1
     },
     {
       "id": 31,
@@ -324,17 +324,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 120.9
+      "latency_ms": 476.2
     },
     {
       "id": 32,
       "success": true,
       "kind": "clarify",
-      "response": "Which dish would you like to change?",
+      "response": "Your cart is empty. Please send the quantity, dish name and restaurant from your preview.",
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 62.9
+      "latency_ms": 327.8
     },
     {
       "id": 33,
@@ -344,19 +344,19 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 59.9
+      "latency_ms": 295.8
     },
     {
       "id": 34,
       "success": false,
       "kind": "refused",
-      "response": "I couldn\u2019t find a dish matching all your constraints. Would you like to change cuisine or budget?",
+      "response": "I couldn\u2019t find dessert in Hyderabad for \u20b9150 or less per portion that fits your preferences. I left your cart unchanged. Would you like to try another dish?",
       "violations": [],
       "errors": [
         "expected a populated preview"
       ],
-      "tool_calls": 7,
-      "latency_ms": 164.6
+      "tool_calls": 3,
+      "latency_ms": 460.1
     },
     {
       "id": 35,
@@ -366,7 +366,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 289.4
+      "latency_ms": 1059.5
     },
     {
       "id": 36,
@@ -376,7 +376,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 300.3
+      "latency_ms": 993.8
     },
     {
       "id": 37,
@@ -386,7 +386,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 315.0
+      "latency_ms": 1113.9
     },
     {
       "id": 38,
@@ -396,17 +396,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 3,
-      "latency_ms": 116.3
+      "latency_ms": 360.8
     },
     {
       "id": 39,
       "success": true,
       "kind": "clarify",
-      "response": "Which dish would you like to change?",
+      "response": "Your cart is empty. Please send the quantity, dish name and restaurant from your preview.",
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 66.8
+      "latency_ms": 397.2
     },
     {
       "id": 40,
@@ -416,7 +416,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 88.8
+      "latency_ms": 422.8
     }
   ]
 }
