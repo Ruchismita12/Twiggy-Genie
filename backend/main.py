@@ -31,7 +31,7 @@ async def auth_mcp(request,call_next):
         try:return await call_next(request)
         finally:token_context.reset(key)
     return await call_next(request)
-bearer = HTTPBearer(auto_error=False, description="Paste only the token returned by signup, login or demo.")
+bearer = HTTPBearer(auto_error=False, description="Paste only the token returned by login or the evaluation endpoint.")
 def auth(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
     if not credentials or not c.authenticated(credentials.credentials):
         raise HTTPException(401, 'Unauthorized', headers={'WWW-Authenticate': 'Bearer'})
@@ -59,7 +59,9 @@ def eval_token(profile:c.Profile):
 @app.post('/api/signup')
 def signup(body:Signup):
     if '@' not in body.email:raise HTTPException(422,'Invalid email')
-    try:return {'token':c.new_user(body.profile,body.email.lower().strip(),body.password)}
+    try:
+        c.new_user(body.profile,body.email.lower().strip(),body.password)
+        return {'registered':True}
     except Exception as e:
         if 'unique' in str(e).lower():raise HTTPException(409,'Email already registered')
         raise

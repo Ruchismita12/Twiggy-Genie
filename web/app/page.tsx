@@ -43,7 +43,7 @@ function Workspace(){
 const [expires,setExpires]=useState<number>();
 const [hinglish,setHinglish]=useState(false);
 
-const [token,setToken]=useState(''),[profile,setProfile]=useState<Profile>(blank),[messages,setMessages]=useState<Message[]>([starter]),[text,setText]=useState(''),[cart,setCart]=useState<Cart>({items:[],total:0,eta_minutes:0,budget:500}),[orders,setOrders]=useState<Order[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState('demo'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[edit,setEdit]=useState(false),[voice,setVoice]=useState(false),[pending,setPending]=useState(false);
+const [token,setToken]=useState(''),[profile,setProfile]=useState<Profile>(blank),[messages,setMessages]=useState<Message[]>([starter]),[text,setText]=useState(''),[cart,setCart]=useState<Cart>({items:[],total:0,eta_minutes:0,budget:500}),[orders,setOrders]=useState<Order[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState('signup'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[edit,setEdit]=useState(false),[voice,setVoice]=useState(false),[pending,setPending]=useState(false);
 type Thread={id:string;title:string};
 type Snapshot={invite_expires?:number;conversations:Thread[];active_id:string;messages:Message[];profile:Profile;pending:boolean;cart:Cart};
 const [threads,setThreads]=useState<Thread[]>([]);
@@ -57,7 +57,22 @@ function showChat(data:Snapshot){
   setText('');setError('');
 }
 const end=useRef<HTMLDivElement>(null);
-const api=async(path:string,body?:unknown,method='POST',tk=token)=>{const r=await fetch('/api/'+path,{method:body===undefined?'GET':method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+tk},...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await r.json();if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:'Request failed');return data};
+async function api(path:string,body?:unknown,method='POST',tk=token){
+  const unavailable='Genie is temporarily unavailable. Please try again in a moment.';
+  let response:Response;
+  try{
+    response=await fetch('/api/'+path,{
+      method:body===undefined?'GET':method,
+      headers:{'Content-Type':'application/json',...(tk?{Authorization:'Bearer '+tk}:{})},
+      ...(body===undefined?{}:{body:JSON.stringify(body)})
+    });
+  }catch{throw new Error(unavailable)}
+  if(response.status>=500)throw new Error(unavailable);
+  const data=await response.json().catch(()=>null);
+  if(!data)throw new Error(unavailable);
+  if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'Please check your details and try again.');
+  return data;
+}
 const refresh=async(t=token)=>{
   const current=revision.current;
   try{
@@ -128,16 +143,28 @@ useEffect(()=>{const active=orders.find(o=>!['DELIVERED','CANCELLED'].includes(o
 useEffect(() => {
   void end.current?.scrollIntoView({behavior: 'smooth'});
 }, [messages]);
+const [registered,setRegistered]=useState(false);
 async function enter(){
+  if(busy)return;
+  setBusy(true);
   setError('');
-  const preferences={...profile,address:profile.address.trim()||'City centre (demo address)'};
+  setRegistered(false);
   try{
-    const r=mode==='login'?await api('login',{email,password}):mode==='signup'
-      ?await api('signup',{email,password,profile:preferences})
-      :await api('eval/token',preferences);
+    const credentials={email:email.trim(),password};
+    if(mode==='signup'){
+      await api('signup',{...credentials,profile:{...profile,address:profile.address.trim()||'City centre'}});
+      setEmail(credentials.email);
+      setPassword('');
+      setMode('login');
+      setRegistered(true);
+      return;
+    }
+    const result=await api('login',credentials);
     setPassword('');
-    resume(r.token);
-  }catch(e){setError(String(e))}
+    resume(result.token);
+  }catch(e){
+    setError(e instanceof Error?e.message:'Unable to continue. Please try again.');
+  }finally{setBusy(false)}
 }
 function updateMessage(fn:(m:Message)=>Message){setMessages(prev=>prev.map((m,i)=>i===prev.length-1?fn(m):m))}
 async function send(value=text){if(!value.trim()||busy||!token)return;if(messages.length===1)setThreads(old=>old.map(chat=>chat.id===active?{...chat,title:value.trim().slice(0,72)}:chat));
@@ -169,7 +196,26 @@ function fields(){return <div className="fields"><label>City<select value={profi
 if(restoring||restoreError)return <main style={{minHeight:'100vh',display:'grid',placeItems:'center'}}><section role="status">
   {restoreError?<><p>Couldn?t load your conversation.</p><button onClick={()=>resume(sessionStorage.getItem('twiggy-token')!)}>Retry</button></>:<p>Opening your chat?</p>}
 </section></main>;
-if(!token)return <main className="welcome"><ThemeToggle/><div className="welcomeArt"><div className="brand"><span>✦</span> twiggy genie</div><h1>Good food.<br/>Less searching.<br/><em>More living.</em></h1><p>Your cravings, dietary preferences and budget — in one conversation.</p><div className="foodstack"><div>🥘</div><div>🍜</div><div>🥗</div></div><small>Find your next meal and track it to your door.</small></div><section className="welcomeForm"><div className="overline">LET’S GET YOU FED</div><h2>Your table awaits.</h2><p>Set up your preferences to get started.</p><div className="tabs">{['demo','signup','login'].map(m=><button key={m} className={mode===m?'active':''} onClick={()=>setMode(m)}>{m==='demo'?'Quick demo':m==='signup'?'Sign up':'Log in'}</button>)}</div>{mode!=='demo'&&<div className="fields"><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label></div>}{mode!=='login'&&fields()}<button className="primary wide" onClick={enter}>Continue to Genie →</button>{error&&<p className="error">{error}</p>}</section></main>;
+if(!token)return <main className="welcome"><ThemeToggle/><div className="welcomeArt"><div className="brand"><span>✦</span> twiggy genie</div><h1>Good food.<br/>Less searching.<br/><em>More living.</em></h1><p>Your cravings, dietary preferences and budget — in one conversation.</p><div className="foodstack"><div>🥘</div><div>🍜</div><div>🥗</div></div><small>Find your next meal and track it to your door.</small></div><section className="welcomeForm"><div className="overline">LET’S GET YOU FED</div><h2>{mode==='signup'?'Your table awaits.':'Welcome back.'}</h2>
+<p>{mode==='signup'?'Set up your preferences to get started.':'Sign in to continue your conversations and orders.'}</p>
+<div className="tabs">
+  {['signup','login'].map(m=><button key={m} type="button" disabled={busy} aria-pressed={mode===m}
+    className={mode===m?'active':''} onClick={()=>{
+      if(mode!==m){setMode(m);setPassword('');setError('');setRegistered(false)}
+    }}>{m==='signup'?'Sign up':'Sign in'}</button>)}
+</div>
+{registered&&<p className="registrationNotice" role="status">Account created! Please sign in to start chatting with Genie.</p>}
+<form key={mode} onSubmit={event=>{event.preventDefault();void enter()}}>
+  <div className="fields">
+    <label>Email<input type="email" name="email" autoComplete="username" required disabled={busy} value={email} onChange={e=>setEmail(e.target.value)}/></label>
+    <label>Password<input type="password" name="password" autoComplete={mode==='signup'?'new-password':'current-password'} required minLength={mode==='signup'?8:1} maxLength={128} disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/></label>
+  </div>
+  {mode==='signup'&&fields()}
+  <button className="primary wide" type="submit" disabled={busy}>
+    {mode==='signup'?(busy?'Creating account?':'Create account'):(busy?'Signing in?':'Sign in to Genie')}
+  </button>
+  {error&&<p role="alert" className="error">{error}</p>}
+</form></section></main>;
 return <main className="shell"><aside className="sidebar"><div className="brand"><span>✦</span> twiggy genie</div><div className="side-label">WORKSPACE</div><button className="nav active" disabled={busy} onClick={()=>openChat()}>✦ &nbsp; New conversation</button><button className="nav" onClick={()=>setEdit(true)}>◉ &nbsp; My preferences</button><div className="side-label">CONVERSATIONS</div>
 <nav className="savedChats" aria-label="Saved conversations">
 {threads.map(chat=><button key={chat.id} className="nav" title={chat.title} aria-label={'Open conversation: '+chat.title} aria-current={chat.id===active?'page':undefined} disabled={busy} onClick={()=>openChat(chat.id)}>{chat.title}</button>)}

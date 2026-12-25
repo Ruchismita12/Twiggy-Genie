@@ -15,6 +15,9 @@ def test_chat_history_survives_login_and_is_private(tmp_path, monkeypatch):
         def sign(path, name):
             result=client.post('/api/'+path, json={'email':name+'@example.invalid',
                                'password':'test-only-password','profile':{}})
+            if path=='signup':
+                assert result.json()=={'registered':True}
+                return sign('login',name)
             return {'Authorization':'Bearer '+result.json()['token']}
 
         def history(headers):

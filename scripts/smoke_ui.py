@@ -1,5 +1,5 @@
 """Optional browser smoke test; run both services first."""
-import os
+import os,secrets
 from pathlib import Path
 out = Path('artifacts')
 out.mkdir(exist_ok=True)
@@ -15,8 +15,19 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('console',lambda msg: errors.append(msg.text) if msg.type=='error' and 'useEffect' in msg.text else None)
     page.goto(BASE)
-    page.get_by_role('button',name='Continue to Genie').click()
-    expect(page.get_by_text('What are you craving?')).to_be_visible(timeout=15000)
+    email=secrets.token_hex(8)+'@example.invalid'
+    password=secrets.token_urlsafe(16)
+    expect(page.get_by_role('button',name='Quick demo')).to_have_count(0)
+    page.get_by_label('Email',exact=True).fill(email)
+    page.get_by_label('Password',exact=True).fill(password)
+    page.get_by_role('button',name='Create account').click()
+    expect(page.get_by_text('Account created!',exact=False)).to_be_visible(timeout=35000)
+    expect(page.locator('.chat')).to_have_count(0)
+    expect(page.get_by_label('Email',exact=True)).to_have_value(email)
+    expect(page.get_by_label('Password',exact=True)).to_have_value('')
+    page.get_by_label('Password',exact=True).fill(password)
+    page.get_by_role('button',name='Sign in to Genie').click()
+    expect(page.get_by_text('What are you craving?')).to_be_visible(timeout=45000)
     page.get_by_role('button',name='Something spicy',exact=False).click()
     expect(page.get_by_role('button',name='Confirm order')).to_be_visible(timeout=20000)
     expect(page.get_by_text('preview order',exact=False)).to_be_visible()
@@ -30,4 +41,4 @@ with sync_playwright() as p:
     assert not errors, errors
     page.context.close()
     browser.close()
-print('Browser smoke: signup/demo → chat → preview → confirmation → tracking passed.')
+print('Browser smoke: signup and sign-in → chat → preview → confirmation → tracking passed.')
