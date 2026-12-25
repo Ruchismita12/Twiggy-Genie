@@ -1,6 +1,16 @@
 from backend.agent import quantity_edit, preview_line
 
 
+def test_duplicate_suggestion_preserves_selected_price():
+    from backend.commerce import Profile
+    state={'profile':Profile(city='Mumbai',diet='jain',allergens=['peanut','tree_nut']).model_dump(),'limits':{}}
+    text='Add 1 × Millet Khichdi (Combo) from Dragon Point 62 to my cart'
+    assert preview_line(text,state=state)[1]['price']==270
+    assert preview_line(text,'D1535',state)[1]['price']==405
+    assert preview_line(text,'D1541',state)[1]['id']=='D1541'
+    assert preview_line(text,'D0473',state)[1] is None
+
+
 def test_add_copied_dish_with_cart_suffix():
     for text in ('add 3 × Kung Pao Chicken (Special) from Royal Co 19 to it',
                  'Please add 3 x Kung Pao Chicken (Special) from Royal Co 19 to my cart.',

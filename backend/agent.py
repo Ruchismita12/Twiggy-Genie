@@ -21,7 +21,7 @@ class Plan(TypedDict,total=False):
 
 ADD_PREFIX=re.compile(r'^\s*(?:(?:now|please)\s+)*add\s+',re.I)
 
-def preview_line(text):
+def preview_line(text, dish_id=None, state=None):
     """Resolve a copied single-item preview without dropping its variant or restaurant."""
     text=ADD_PREFIX.sub('',text)
     text=re.sub(r'\s+to\s+(?:it|(?:my |the )?cart)[.!?]*\s*$','',text,flags=re.I)
@@ -30,6 +30,17 @@ def preview_line(text):
     count,name,restaurant=match.groups()
     choices=[d for d in c.D.values() if d['name'].casefold()==name.casefold()
              and c.R[d['restaurant_id']]['name'].casefold()==restaurant.casefold()]
+    if dish_id is not None:
+        choices=[d for d in choices if d['id']==dish_id]
+    elif len(choices)>1 and state is not None:
+        eligible=[]
+        for dish in choices:
+            try:
+                c.validate(dish,state)
+            except c.RuleError:
+                continue
+            eligible.append(dish)
+        choices=sorted(eligible,key=lambda d:(d['price'],-d['rating'],d['id']))[:1]
     return int(count),choices[0] if len(choices)==1 else None
 
 def quantity_edit(text):
@@ -132,7 +143,7 @@ async def plan(text):
         logging.getLogger(__name__).warning('%s unavailable (%s), using local parser', provider(), type(exc).__name__)
         return {'quantity':1,**p}
 
-async def run(token,text,base_url,emit=None):
+async def run(token,text,base_url,emit=None,dish_id=None):
     t=text.lower().strip(); trace=[]
     t=re.sub(r'\b(?:moongfali|mungfali)\b','peanut',t)
     t=re.sub(r'\b(?:doodh|dudh)\b','milk',t)
@@ -207,7 +218,10 @@ async def run(token,text,base_url,emit=None):
             if t in ('do kar do','do kar dena','do kar','quantity do kar do'):
                 t='make it two'
             edit=quantity_edit(t)
-            copied=preview_line(text)
+            context={'profile':profile,'limits':prior_limits}
+            copied=preview_line(text,dish_id,context)
+            if dish_id is not None and (not copied or not copied[1]):
+                return await finish('This suggestion no longer matches the menu. Please refresh your suggestions.','clarify')
             addition=re.fullmatch(r'(?:now )?add (\d{1,3}) (.+?)(?: to (?:it|my cart|the cart))?[.!]?',t)
             if addition and not edit and addition[2].replace('biriyani','biryani') in FOODS:
                 p={'quantity':int(addition[1]),'query':addition[2].replace('biriyani','biryani')}
@@ -217,7 +231,7 @@ async def run(token,text,base_url,emit=None):
             with c.state(token) as s:s['chat']={};s['confirm']=None
             if p.get('clarify'):return await finish('What cuisine or type of food are you craving?','clarify')
             if p.get('query')=='chicken biryani' and profile['diet']!='nonveg':
-                return await finish('Chicken biryani conflicts with your saved diet. Would you like a vegetarian biryani instead?','refused')
+                return await finish(f"Chicken biryani conflicts with your saved {profile['diet']} diet. Would you like another dish that fits your preferences?",'refused')
             restaurant_note=''
             is_edit=bool(edit) or 'make it' in t or 'do kar' in t or 'swap' in t or 'less spicy' in t
             if edit and not current['items']:
@@ -225,7 +239,7 @@ async def run(token,text,base_url,emit=None):
                     if message['role']!='genie':continue
                     if 'place_order' in message['tools']:break
                     if 'preview_order' in message['tools']:
-                        previous=preview_line(message['text'].split('. Total ')[0])
+                        previous=preview_line(message['text'].split('. Total ')[0],state=context)
                         if previous and previous[1]:
                             copied=(edit[1],previous[1])
                         break
@@ -330,9 +344,14 @@ async def run(token,text,base_url,emit=None):
                 dishes=await tool('get_menu',**args)
                 if q:
                     dishes=[d for d in dishes if food.matches(d['name'],q)]
-                if not dishes and q:
+                if not dishes and (q or args.get('cuisine')):
                     timing = f" within {limits['max_eta']} minutes" if limits.get('max_eta') else ''
-                    return await finish(f"I couldn’t find {q} in {profile['city']} for ₹{args['max_price']} or less per portion{timing} that fits your preferences. I left your cart unchanged. Would you like to try another dish?",'refused')
+                    excluded=sorted(set(profile['allergens'])|set(limits['allergens']))
+                    filters={'jain':'Jain','veg':'vegetarian','eggetarian':'eggetarian','nonveg':'non-vegetarian'}[profile['diet']]
+                    if excluded:
+                        filters+=' · excluding '+', '.join(a.replace('_',' ') for a in excluded)
+                    return await finish(f"No matching {q or args['cuisine']} options in {profile['city']} at ₹{args['max_price']} or less per portion{timing}. "
+                                        f"Profile: {filters}. Your cart is unchanged. Would you like to try another dish?",'refused')
                 if is_edit and 'less spicy' in t:dishes=[d for d in dishes if d['spice_level']<current['items'][0]['spice_level'] and d['id']!=current['items'][0]['id']]
                 if not dishes:return await finish('I couldn’t find a dish matching all your constraints. Would you like to change cuisine or budget?','refused')
                 if not q and re.search(r'\b(?:light|healthy)\b',t):

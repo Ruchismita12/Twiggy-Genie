@@ -48,6 +48,7 @@ class Login(BaseModel):
 class Chat(BaseModel):
     message:str=Field(min_length=1,max_length=2000)
     conversation_id:str|None=None
+    dish_id:str|None=Field(default=None,max_length=64)
 @app.get('/health')
 def health():
     return {'status':'ok','restaurants':len(c.R),'dishes':len(c.D),
@@ -168,7 +169,8 @@ async def chat(body:Chat,token=Depends(auth)):
                         await queue.put({'type':'error','message':'The active conversation changed. Refresh to reopen it.'})
                         return
                     try:
-                        result=await asyncio.wait_for(run(token,body.message,local_mcp(),queue.put),timeout=45)
+                        options={'dish_id':body.dish_id} if body.dish_id is not None else {}
+                        result=await asyncio.wait_for(run(token,body.message,local_mcp(),queue.put,**options),timeout=45)
                     except asyncio.TimeoutError:
                         message='This request timed out. Check your cart and orders before retrying.'
                         await asyncio.to_thread(save_message,token,'genie',message,[])

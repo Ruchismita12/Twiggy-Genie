@@ -44,7 +44,7 @@ export function GuestCart({link}:{link:string}){
   </section></main>
 }
 
-export function CartActions({token,expires,busy,send}:{token:string;expires?:number;busy:boolean;send:(text:string)=>void}){
+export function CartActions({token,expires,busy,send}:{token:string;expires?:number;busy:boolean;send:(text:string,dishId?:string)=>void}){
   const [link,setLink]=useState(''),[open,setOpen]=useState(Boolean(expires&&expires>Date.now()/1000));
   const [status,setStatus]=useState(''),[loading,setLoading]=useState(false);
   const [picks,setPicks]=useState<Suggestions|null>(null);
@@ -79,10 +79,9 @@ export function CartActions({token,expires,busy,send}:{token:string;expires?:num
     <details><summary>Suggestions for you</summary>
       <label><input type="checkbox" checked={weather} onChange={e=>setWeather(e.target.checked)}/> Use city weather</label>
       <button disabled={loading||busy} onClick={()=>action('suggestions')}>Find suggestions</button>
-      {picks&&<><b>{picks.label}</b>
-        {picks.weather&&<small>{picks.weather.temperature_2m} °C · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></small>}
+      {picks&&<><b>{picks.weather?'Recommended for you':picks.label}</b>
         {!picks.items.length&&<p>No matches within your remaining budget.</p>}
-        {picks.items.map(d=><button className="pick" key={d.id} disabled={busy} onClick={()=>send('Add 1 × '+d.name+' from '+d.restaurant_name+' to my cart')}>
+        {picks.items.map(d=><button className="pick" key={d.id} disabled={busy} onClick={()=>send('Add 1 × '+d.name+' from '+d.restaurant_name+' to my cart',d.id)}>
           {d.name} · ₹{d.price}<small>{d.restaurant_name}{d.previously_ordered?' · Ordered before':''}</small>
         </button>)}</>}
     </details>
