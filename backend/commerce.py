@@ -96,6 +96,11 @@ def login(email,password):
 def authenticated(token):
     if not token or len(token)>512:return False
     with conn() as c: return bool(execute(c,'SELECT id FROM users WHERE token=?',(digest(token),)).fetchone())
+
+def account_email(token):
+    with conn() as db:
+        row=execute(db,'SELECT email FROM users WHERE token=?',(digest(token),)).fetchone()
+        return row[0] if row else ''
 @contextmanager
 def state(token, *, invite=None, issue=None):
     with conn() as c:
@@ -142,6 +147,12 @@ def effective(s):
     p['allergens']=list(set(p['allergens'])|set(l.get('allergens',[])))
     if l.get('diet') in ('veg','jain') and (p['diet']!='jain'):p['diet']=l['diet']
     return p
+def budget_hint(total, saved):
+    if total>saved:
+        return (f"Your saved budget is ₹{saved}. Open My preferences, raise your budget to at least "
+                f"₹{total}, save, then try again.")
+    return f"Your saved budget covers this. Try again with a cart budget of ₹{total}."
+
 def cap(s):return min(s['profile']['budget'],s.get('limits',{}).get('budget',100000))
 def validate(d,s):
     p=effective(s); r=R[d['restaurant_id']]
@@ -155,7 +166,7 @@ def cart(s):
 def check_cart(s):
     for did in s['cart']:validate(D[did],s)
     c=cart(s)
-    if c['total']>cap(s):fail('Cart exceeds your budget')
+    if c['total']>cap(s):fail(budget_hint(c['total'],s['profile']['budget']))
     return c
 def changed(s):
     s['version']+=1;s['confirm']=None;s['high_challenge']=None
@@ -194,14 +205,16 @@ def add(s,dish_id,quantity=1,replace=False):
         validate(D[existing],s)
     old[dish_id]=old.get(dish_id,0)+quantity
     if old[dish_id]>100:fail('Quantity too large')
-    if sum(D[x]['price']*q for x,q in old.items())>cap(s):fail('Cart exceeds budget; explicitly update your budget first')
+    total=sum(D[x]['price']*q for x,q in old.items())
+    if total>cap(s):fail(budget_hint(total,s['profile']['budget']))
     s['cart']=old;changed(s);return cart(s)
 def update(s,dish_id,quantity):
     if dish_id not in s['cart']:fail('Dish not in cart')
     if not 0<=quantity<=100:fail('Invalid quantity')
     if quantity:
         validate(D[dish_id],s)
-        if sum(D[x]['price']*(quantity if x==dish_id else q) for x,q in s['cart'].items())>cap(s):fail('Cart exceeds budget')
+        total=sum(D[x]['price']*(quantity if x==dish_id else q) for x,q in s['cart'].items())
+        if total>cap(s):fail(budget_hint(total,s['profile']['budget']))
         s['cart'][dish_id]=quantity
     else:del s['cart'][dish_id]
     changed(s);return cart(s)

@@ -71,14 +71,48 @@ def login(body:Login):return {'token':c.login(body.email.lower().strip(),body.pa
 @app.get('/api/profile', responses={401: {'description': 'Missing or invalid bearer token'}})
 def profile(token=Depends(auth)):
     with c.state(token) as s:return s['profile']
+def resume_budget_request(s,request):
+    budget=s['profile']['budget']
+    tools=[]
+    if budget<request['total']:
+        request['version']=s['version']
+        s['chat']['budget_request']=request
+        text=f"Save a budget of at least ₹{request['total']} in My preferences and I’ll update your cart automatically."
+    else:
+        candidate={**s,'cart':dict(s['cart']),'limits':{**request['limits'],'budget':budget}}
+        try:
+            if 'ids' in request:
+                for did in request['ids']:
+                    c.add(candidate,did)
+            elif request['update']:
+                c.update(candidate,request['dish_id'],request['quantity'])
+            else:
+                c.add(candidate,request['dish_id'],request['quantity'],request['replace'])
+            pv=c.preview(candidate)
+        except c.RuleError as exc:
+            text=f"Your budget is saved. {exc}. Please review your cart."
+        else:
+            s.update(candidate)
+            high=pv['requires_high_value_confirmation']
+            s['chat']={'pending':'high' if high else pv['confirmation_id']}
+            tools=['update_cart_item' if request.get('update') else 'add_to_cart','preview_order']
+            items=', '.join(f"{i['quantity']} × {i['name']} from {i['restaurant_name']}" for i in pv['items'])
+            text=f"Please review your updated cart. {items}. Total ₹{pv['total']}, ETA {pv['eta_minutes']} minutes. "
+            text+='Do you approve spending over ₹2,000?' if high else 'Shall I place the order?'
+    s.setdefault('history',[]).append({'role':'genie','text':text,'tools':tools})
+
 @app.put('/api/profile')
 def edit_profile(body:c.Profile,token=Depends(auth)):
     with c.state(token) as s:
         updated=body.model_dump()
         old=s['profile']
+        request=s['chat'].get('budget_request')
+        if updated==old:
+            return old
         s['profile']=updated
         s.pop('invite',None)
         if any(old.get(k)!=v for k,v in updated.items() if k!='budget'):
+            request=None
             s['cart']={}
             s['limits']={}
         elif old['budget']!=updated['budget']:
@@ -87,6 +121,8 @@ def edit_profile(body:c.Profile,token=Depends(auth)):
                 s['cart']={}
         s['chat']={}
         c.changed(s)
+        if request and request['version']==s['version']-1 and updated['budget']>old['budget']:
+            resume_budget_request(s,request)
         return s['profile']
 @app.get('/api/cart')
 def get_cart(token=Depends(auth)):
@@ -100,6 +136,42 @@ def workspace(token=Depends(auth)):
 @app.get('/api/orders')
 def orders(token=Depends(auth)):
     with c.state(token) as s:return [c.track(s,k) for k in s['orders']]
+@app.get('/api/catalog')
+def catalog(token=Depends(auth)):
+    with c.state(token) as s:
+        profile=c.effective(s)
+        groups={r['id']:{**{k:r.get(k) for k in ('id','name','cuisine','city','is_open','rating')},'menu':[]} for r in c.R.values()}
+        for d in c.D.values():
+            r=groups[d['restaurant_id']]
+            reason=''
+            if not r['is_open']:reason='Closed'
+            elif r['city']!=profile['city']:reason='Outside delivery city'
+            elif not c.safe(d,profile):reason='Diet or allergy restriction'
+            elif c.eta(d,profile)>s.get('limits',{}).get('max_eta',100000):reason='Beyond delivery time'
+            r['menu'].append({**{k:d[k] for k in ('id','name','price','rating','allergens')},'reason':reason})
+        return sorted(groups.values(),key=lambda r:(r['city']!=profile['city'],not r['is_open'],r['name']))
+
+class CartStep(BaseModel):
+    dish_id:str
+    delta:int=Field(ge=-1,le=1)
+    version:int|None=None
+    conversation_id:str|None=None
+
+@app.post('/api/cart/step')
+def cart_step(body:CartStep,token=Depends(auth)):
+    with c.state(token) as s:
+        if body.conversation_id and s.get('active_id')!=body.conversation_id:
+            raise c.RuleError('Your cart changed. Review it and try again.')
+        if body.version is not None and s['version']!=body.version:
+            raise c.RuleError('Your cart changed. Review it and try again.')
+        if body.delta==1:
+            result=c.add(s,body.dish_id)
+        elif body.delta==-1 and body.dish_id in s['cart']:
+            result=c.update(s,body.dish_id,s['cart'][body.dish_id]-1)
+        else:raise c.RuleError('Please check the quantity.')
+        s['chat']={}
+        return result
+
 @app.get('/api/restaurants')
 def restaurants(city:str|None=None,cuisine:str|None=None,max_price:int|None=None,max_eta_minutes:int|None=None,min_rating:float|None=None,veg_only:bool=False,token=Depends(auth)):
     return invoke(token,'search_restaurants',dict(city=city,cuisine=cuisine,max_price=max_price,max_eta_minutes=max_eta_minutes,min_rating=min_rating,veg_only=veg_only)).model_dump()
@@ -132,7 +204,7 @@ def conversation(token, restart=False, target=None):
         valid=(pending=='high' and s.get('high_challenge')==s['version']) or (
             pending and confirm.get('expires',0)>time.time() and
             confirm.get('version')==s['version'] and confirm.get('hash')==c.digest(pending))
-        return {**conversations.summary(s),'profile':s['profile'],'messages':s['history'],
+        return {**conversations.summary(s),'profile':s['profile'],'email':c.account_email(token),'messages':s['history'],
                 'pending':bool(valid)}
 
 @app.get('/api/chat/history')

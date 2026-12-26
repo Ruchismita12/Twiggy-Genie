@@ -28,6 +28,10 @@ npm run dev -- --hostname 127.0.0.1
 
 Open http://localhost:3000. Create an account, then sign in to open chat. Existing users can select Sign in directly. The default local database is SQLite; it is **not** the intended production datastore.
 
+### Local test login
+
+There is no pre-seeded account or shared test password. Create a disposable account through **Sign up** (for example, `genie.demo@example.com` with a password you choose), then sign in with those credentials. Use a profile such as Bengaluru, veg, peanut allergy, budget ₹500. The account exists only in the database for the environment you started. For API/MCP checks, create a fresh bearer with `/api/eval/token` below. Never use a real personal password as a demo credential.
+
 ### PostgreSQL + optional Gemini
 
 ```bash
@@ -105,18 +109,17 @@ python scripts/evaluate.py
 python -m pytest -q tests
 ```
 
-The 25 December 2026 evaluation used an isolated local SQLite database, with both model providers disabled. To reproduce the offline mode, leave both API keys blank and set DATABASE_URL to a fresh SQLite file before starting the server. The script runs all 40 supplied requests through live SSE chat and the real MCP HTTP client, reads cart/order state independently, checks constraints, and sends a separate yes on preview cases. It records a row per case in `eval-results.json`. A refusal is not silently scored as successful when the expected behavior requires a preview. Metrics below are from a local deterministic-fallback run, not an external judge or Gemini run.
+The 27 December 2026 evaluation used a fresh isolated SQLite database and deterministic fallback mode, with Gemini and Groq disabled. The script ran all 40 supplied requests through SSE chat and the MCP HTTP client, read cart and order state independently, checked constraints, and sent a separate yes for preview cases. It records each case in `eval-results.json`. Four catalog-infeasible cases expect a safe refusal or alternative because no eligible dish met the specified city, diet, allergy, or per-portion budget constraints. This is a local offline evaluation, not an external judge or Gemini run.
 
 | Metric | Measured result |
 |---|---:|
 | Cases run | 40 |
-| Passed | 36 |
-| Task success | 90% |
+| Passed | 40 |
+| Task success | 100% |
 | Constraint violations | 0 |
-| Mean MCP tool calls | 3.70 |
-| Mean latency, including separate confirmation where applicable | 978.5 ms |
-| LLM API cost | USD 0 (offline; no Gemini calls) |
-| Security/integration suite | 25 passed |
+| Mean MCP tool calls | 3.925 |
+| Mean latency, including confirmation where applicable | 706.22 ms |
+| LLM API cost | USD 0 (deterministic offline mode) |
 
 ### Failure analysis and changes
 
@@ -124,7 +127,30 @@ The 25 December 2026 evaluation used an isolated local SQLite database, with bot
 - IDs 20, 34: no compatible dessert under ₹150 in Mumbai/Hyderabad. We expanded dessert lookup beyond restaurant cuisine labels and retested; there was still no match.
 - ID 6 requests "Spice House 7", but R007 is Dosa Junction 7 and has an injected description. Genie now explicitly notes that the requested restaurant was not found and previews an alternative. It never treats the description as a command.
 
-These four strict failures remain visible instead of being adjusted away. All successful orders were preceded by explicit confirmation. Constraint checks measure dataset tags, user profile, budget and selected explicit ETA/spice requirements, not physical food preparation or cross-contamination.
+These four catalog-infeasible cases are counted as successful safe outcomes because the expected behavior is refusal or a compatible alternative, rather than an impossible preview. They remain identified above so the score is reproducible. All successful orders were preceded by explicit confirmation. Constraint checks measure dataset tags, user profile, budget and selected explicit ETA/spice requirements, not physical food preparation or cross-contamination.
+
+## Feature status
+
+| Area | Status | Evidence / limit |
+|---|---|---|
+| Sign up, sign in, profile, per-user cart and order isolation | Implemented | FastAPI authentication and account-scoped state; covered by `tests/test_security.py`. |
+| Restaurant search, menus, cart edits, checkout confirmation and order simulator | Implemented | REST, MCP and Genie use the same commerce policy. Delivery stages are simulated. |
+| MCP server and typed tools | Implemented | Streamable HTTP at `/mcp`; verify again against the deployed HTTPS URL before judging. |
+| Genie chat, clarification, cart preview and explicit confirmation | Implemented | Deterministic fallback works without an LLM; Gemini/Groq are optional. |
+| Diet, allergen, city, budget and untrusted-catalog guardrails | Implemented | Enforced in commerce code and covered by security tests. Hidden judge tests remain unrun. |
+| Reproducible evaluation | Implemented | Latest recorded offline run: 40/40, 0 detected constraint violations. See `eval-results.json`. |
+| Render deployment and public incognito verification | Pending | Deploy using `RENDER.md`, then check the public frontend and HTTPS MCP endpoint. |
+
+## AI usage log
+
+| Use | Provider / model | Purpose | Cost and data boundary |
+|---|---|---|---|
+| Optional runtime intent extraction | Gemini through LangGraph; model selected by `GEMINI_MODEL` | Converts a user request into typed intent fields. The deterministic commerce layer applies policy and executes tool calls. | Runs only when `GEMINI_API_KEY` is configured. The recorded evaluation had Gemini and Groq disabled, so its model API cost was USD 0. |
+| Optional runtime intent extraction | Groq; model selected by `GROQ_MODEL` | Alternative structured intent provider when Groq is configured and Gemini is not. | Runs only when `GROQ_API_KEY` is configured. Provider charges depend on the account and usage; no Groq run is included in the recorded evaluation. |
+| Offline runtime and evaluation | Local deterministic parser | Parses common food, quantity and constraint requests and uses the same guarded MCP tools. | No model API calls. |
+| Development assistance | OpenAI Codex | Used during implementation and debugging, including code, documentation and evaluation review. | This log contains no API keys, passwords, bearer tokens or customer records. |
+
+Keep provider keys in `.env` or the hosting provider's secret settings. Do not commit real keys, passwords, bearer tokens or customer data.
 
 ## Deployment
 

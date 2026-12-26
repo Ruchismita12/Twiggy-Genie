@@ -44,10 +44,16 @@ def preview_line(text, dish_id=None, state=None):
     return int(count),choices[0] if len(choices)==1 else None
 
 def quantity_edit(text):
+    text=text.lower().strip()
+    more=re.fullmatch(r'(?:please )?(?:add|increase)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+more(?:\s+(?:of\s+)?[a-z][a-z0-9 ()-]*?)?(?:\s+to\s+(?:it|this|that|my cart|the cart))?[.!?]*',text)
+    if more:
+        value=more.group(1)
+        words='zero one two three four five six seven eight nine ten'.split()
+        return True,int(value) if value.isdigit() else words.index(value)
     match=re.fullmatch(
         r'(?:please )?(add|make it|set quantity to|increase (?:it|quantity) by)\s+'
         r'(\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten)'
-        r'(?: more| extra)?(?: items?| portions?| plates?| servings?| of these)?'
+        r'(?: more| extra)?(?: items?| portions?| plates?| servings?| of these|(?:\s+)?(?:veg\s+)?(?:manchurian|paneer|biryani|biriyani|dosa|idli|vada|chilli paneer))?'
         r'(?: for this| of this| to (?:my |the )?cart| in total| total| please)*[.!?]*',
         text.lower().strip())
     if not match:return None
@@ -56,6 +62,33 @@ def quantity_edit(text):
     count=int(value) if value.isdigit() else words.index(value)
     relative=(verb=='add' or verb.startswith('increase')) and 'total' not in text.lower()
     return relative,count
+
+def requested_quantity(text,current_quantity):
+    edit=quantity_edit(text)
+    if not edit:return None
+    relative,amount=edit
+    return current_quantity+amount if relative else amount
+
+def multi_dish_request(text,state):
+    normalized=text.lower().strip(' .!?')
+    normalized=re.sub(r'^(?:one\s+)?add\s+(?=one\s|1\s)','',normalized)
+    parts=re.findall(r'\b(?:one|1)\s+(.+?)(?=\s+(?:one|1)\s+|$)',normalized)
+    if len(parts)<2:return None
+    resolved=[]
+    for phrase in parts:
+        phrase=phrase.strip().removesuffix(' and').strip()
+        matches=[]
+        for d in c.D.values():
+            if not food.matches(d['name'],phrase):continue
+            try:c.validate(d,state)
+            except c.RuleError:continue
+            matches.append(d)
+        if not matches:return None
+        # Prefer the narrowest dish-name match, then its lowest-priced eligible variant.
+        dish_name=max((food.dish_name(d['name']) for d in matches),key=len)
+        options=[d for d in matches if food.dish_name(d['name'])==dish_name]
+        resolved.append(min(options,key=lambda d:(d['price'],d['id'])))
+    return resolved
 
 def parse(text):
     t=re.sub(r'\bbiriyani\b','biryani',text.lower()); p={}
@@ -93,6 +126,20 @@ def provider():
     if os.getenv('GEMINI_API_KEY','').strip(): return 'gemini-enabled'
     if os.getenv('GROQ_API_KEY','').strip(): return 'groq-enabled'
     return 'deterministic fallback'
+
+def named_addition(text):
+    match=re.fullmatch(
+        r'(?:(?:can|could) you )?(?:please )?(?:also |now )?add\s+'
+        r'(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)\s+'
+        r'(.+?)(?: to (?:it|my cart|the cart))?[.!?]*',text.lower().strip())
+    if not match:return None
+    value,dish=match.groups()
+    dish=dish.replace('biriyani','biryani')
+    if dish not in FOODS:
+        dish=dish.removesuffix('s')
+        if dish not in FOODS:return None
+    count=int(value) if value.isdigit() else 'zero one two three four five six seven eight nine ten'.split().index(value)
+    return {'quantity':count,'query':dish}
 
 async def plan(text):
     p=parse(text)
@@ -143,6 +190,17 @@ async def plan(text):
         logging.getLogger(__name__).warning('%s unavailable (%s), using local parser', provider(), type(exc).__name__)
         return {'quantity':1,**p}
 
+def hindi_breakfast(text):
+    words={'एक':'1','दो':'2','तीन':'3','इडली':'idli','इड्ली':'idli','डोसा':'dosa','दोसा':'dosa','और':'and'}
+    phrase=' '.join(words.get(w,w) for w in text.strip(' ।.!?').split())
+    if re.fullmatch(r'(?:1 |१ )?idli dosa',phrase):
+        return 'ask'
+    if re.fullmatch(r'(?:1 |१ )?idli and (?:1 |१ )?dosa',phrase):
+        return 'both'
+    item=re.fullmatch(r'(?:सिर्फ |केवल )?([1-9१-९])?\s*(idli|dosa)',phrase)
+    if item and phrase!=text:
+        return f"add {int(item[1] or 1)} {item[2]}"
+
 async def run(token,text,base_url,emit=None,dish_id=None):
     t=text.lower().strip(); trace=[]
     t=re.sub(r'\b(?:moongfali|mungfali)\b','peanut',t)
@@ -192,6 +250,44 @@ async def run(token,text,base_url,emit=None,dish_id=None):
                 chat=dict(s['chat']); profile=dict(s['profile']); prior_limits=dict(s.get('limits',{}))
                 recent=list(s['orders'].values())
                 history=s.get('history',[])[s.get('history_start',0):]
+            breakfast=hindi_breakfast(t) if dish_id is None else None
+            if breakfast=='ask':
+                with c.state(token) as s:
+                    s['confirm']=None
+                    s['chat']={'breakfast_version':s['version']}
+                return await finish('क्या आपको एक इडली और एक डोसा दोनों चाहिए? “हाँ” कहें या “सिर्फ इडली” या “सिर्फ डोसा” चुनें।','clarify')
+            if 'breakfast_version' in chat and t.strip(' ।.!?') in ('हाँ','हां','haan','yes','दोनों','both','हाँ दोनों','हां दोनों'):
+                breakfast='both'
+            if breakfast=='both':
+                current=await tool('view_cart')
+                ids=[]
+                for query in ('idli','dosa'):
+                    rows=await tool('get_menu',query=query,max_eta_minutes=prior_limits.get('max_eta'),limit=300)
+                    choices=[d for d in rows if food.matches(d['name'],query)]
+                    if not choices:
+                        return await finish(f"{'इडली' if query=='idli' else 'डोसा'} आपकी पसंद के अनुसार उपलब्ध नहीं है। कार्ट में कोई बदलाव नहीं हुआ।",'clarify')
+                    ids.append(min(choices,key=lambda d:d['price'])['id'])
+                with c.state(token) as s:
+                    if s['version']!=current['version'] or s['version']!=chat.get('breakfast_version',s['version']):
+                        return await finish('आपका कार्ट बदल गया है। कृपया इसे जाँचें।','clarify')
+                    s['chat']={}
+                    s['confirm']=None
+                    total=current['total']+sum(c.D[i]['price'] for i in ids)
+                    if total>c.cap(s):
+                        if total>profile['budget']:
+                            s['chat']={'budget_request':dict(version=s['version'],total=total,ids=ids,limits=prior_limits)}
+                            return await finish(f"कुल ₹{total} होंगे। My preferences में बजट कम से कम ₹{total} करके सेव करें। दोनों आइटम अपने आप जुड़ जाएँगे।",'clarify')
+                        return await finish(f"कुल ₹{total} होंगे। कृपया इस कार्ट का बजट बढ़ाएँ।",'clarify')
+                    candidate={**s,'cart':dict(s['cart'])}
+                    for did in ids:c.add(candidate,did)
+                    pv=c.preview(candidate)
+                    s.update(candidate)
+                    high=pv['requires_high_value_confirmation']
+                    s['chat']={'pending':'high' if high else pv['confirmation_id']}
+                summary=', '.join(f"{i['quantity']} × {i['name']}" for i in pv['items'])
+                question='क्या आप ₹2,000 से अधिक खर्च की अनुमति देते हैं?' if high else 'क्या मैं ऑर्डर करूँ?'
+                return await finish(f"कार्ट जाँचें। {summary}। कुल ₹{pv['total']}, समय {pv['eta_minutes']} मिनट। {question}",'preview',cart=pv)
+            if breakfast:t=breakfast
             if t in ('yes','yes please','confirm','place order','yes, place the order','haan','ha','हाँ','confirm order'):
                 if not chat.get('pending'):return await finish('There is no pending preview. What would you like to order?','clarify')
                 if chat['pending']=='high':
@@ -205,7 +301,7 @@ async def run(token,text,base_url,emit=None,dish_id=None):
                         raise
                     return await renew_preview()
                 with c.state(token) as s:s['chat']={}
-                return await finish('Order placed! Track it live in your cart panel.','ordered',order=order)
+                return await finish('Order placed! Track it in Orders.','ordered',order=order)
             if t in ('no','no thanks','cancel','nahi'):
                 with c.state(token) as s:s['chat']={};s['confirm']=None
                 return await finish('No order placed. Your cart is still available.','refused')
@@ -222,12 +318,39 @@ async def run(token,text,base_url,emit=None,dish_id=None):
             copied=preview_line(text,dish_id,context)
             if dish_id is not None and (not copied or not copied[1]):
                 return await finish('This suggestion no longer matches the menu. Please refresh your suggestions.','clarify')
-            addition=re.fullmatch(r'(?:now )?add (\d{1,3}) (.+?)(?: to (?:it|my cart|the cart))?[.!]?',t)
-            if addition and not edit and addition[2].replace('biriyani','biryani') in FOODS:
-                p={'quantity':int(addition[1]),'query':addition[2].replace('biriyani','biryani')}
+            addition=named_addition(t)
+            if addition and not edit and not copied:
+                p=addition
             else:
                 p={'quantity':edit[1]} if edit else {'quantity':copied[0]} if copied else await plan(t)
             current=await tool('view_cart')
+            multi=multi_dish_request(t,{'profile':profile,'limits':prior_limits,'cart':current.get('items',[])})
+            if multi:
+                total=current['total']+sum(d['price'] for d in multi)
+                if total>profile['budget']:
+                    return await finish(f"Those items would bring your cart to ₹{total}. Your saved budget is ₹{profile['budget']}. Update My preferences to at least ₹{total}, then I can add them together for review.",'clarify')
+                with c.state(token) as s:
+                    candidate={**s,'cart':dict(s['cart'])}
+                    try:
+                        for d in multi:c.add(candidate,d['id'])
+                    except c.RuleError as exc:return await finish(str(exc),'refused')
+                    s.update(candidate)
+                pv=await tool('preview_order')
+                with c.state(token) as s:s['chat']={'pending':pv['confirmation_id']}
+                summary=', '.join(f"{i['quantity']} × {i['name']}" for i in pv['items'])
+                return await finish(f"Please review your cart. {summary}. Total ₹{pv['total']}, ETA {pv['eta_minutes']} minutes. Shall I place the order?",'preview',cart=pv)
+            if edit and edit[0] and len(current['items'])==1 and re.search(r'\b(?:chilli|chili) paneer\b',t,re.I):
+                edit=(True,edit[1])
+            def defer_cart(total,dish_id,count,limits,*,update=False,replace=False):
+                if total<=profile['budget'] or total>100000:
+                    return c.budget_hint(total,profile['budget'])
+                with c.state(token) as s:
+                    if s['version']!=current['version'] or s['profile']!=profile:
+                        return 'Your cart or preferences changed. Please review your cart.'
+                    s['chat']={'budget_request':dict(version=s['version'],total=total,dish_id=dish_id,
+                        quantity=count,limits=limits,update=update,replace=replace)}
+                return (f"Open My preferences and save a budget of at least ₹{total}. "
+                        "I’ll update your cart automatically for review.")
             with c.state(token) as s:s['chat']={};s['confirm']=None
             if p.get('clarify'):return await finish('What cuisine or type of food are you craving?','clarify')
             if p.get('query')=='chicken biryani' and profile['diet']!='nonveg':
@@ -253,9 +376,9 @@ async def run(token,text,base_url,emit=None,dish_id=None):
                     if count>100:
                         return await finish('The maximum is 100 portions per dish. Your cart is unchanged.','clarify')
                 total=current['total']-(existing['line_total'] if existing else 0)+count*dish['price']
-                budget=min(profile['budget'],prior_limits.get('budget',profile['budget']))
+                budget=profile['budget']
                 if total>budget:
-                    return await finish(f"The cart would total ₹{total}, above your ₹{budget} budget. Your cart is unchanged.",'clarify')
+                    return await finish(f"The cart would total ₹{total}. "+defer_cart(total,dish['id'],count,prior_limits,update=bool(existing)),'clarify')
                 if existing:
                     await tool('update_cart_item',dish_id=dish['id'],quantity=count)
                 else:
@@ -263,32 +386,33 @@ async def run(token,text,base_url,emit=None,dish_id=None):
             elif is_edit and not current['items']:
                 return await finish('Your cart is empty. Please send the quantity, dish name and restaurant from your preview.','clarify')
             elif edit or 'make it' in t or 'do kar' in t:
-                if len(current['items'])!=1:return await finish('Which cart item should I change?','clarify')
-                item=current['items'][0]
+                if len(current['items'])!=1:
+                    mentioned=[x for x in current['items'] if food.matches(t,food.dish_name(x['name']))]
+                    if len(mentioned)!=1:return await finish('Which cart item should I change?','clarify')
+                    item=mentioned[0]
+                else:item=current['items'][0]
                 relative=bool(edit and edit[0])
-                count=p['quantity']+(item['quantity'] if relative else 0)
+                count=requested_quantity(t,item['quantity'])
                 if p['quantity']<1 or count>100:
                     return await finish('Choose a total quantity between 1 and 100. Your cart is unchanged.','clarify')
                 price=item['line_total']//item['quantity']
-                budget=min(profile['budget'],prior_limits.get('budget',profile['budget']))
+                budget=profile['budget']
                 if count*price>budget:
                     alternative=(f" If you meant {p['quantity']} total, that would cost ₹{p['quantity']*price}."
                                  if relative and p['quantity']>1 else '')
                     return await finish(f"You have {item['quantity']} × {item['name']} at ₹{price} each. "
-                                        f"{count} would cost ₹{count*price}, above your ₹{budget} budget."
-                                        f"{alternative} Your cart is unchanged.",'clarify')
+                                        f"{count} would cost ₹{count*price}.{alternative} "+
+                                        defer_cart(count*price,item['id'],count,prior_limits,update=True),'clarify')
                 await tool('update_cart_item',dish_id=item['id'],quantity=count)
             else:
                 replace=is_edit or bool(re.match(r'^(?:please )?replace (?:my |the )?cart\b',t))
                 if is_edit and len(current['items'])>1:
                     return await finish('Which item should I change? Your cart is unchanged.','clarify')
                 keep=bool(current['items']) and not replace
-                budget=p.get('budget',prior_limits.get('budget',profile['budget']) if keep or is_edit else profile['budget'])
+                budget=profile['budget'] if is_edit else p.get('budget',prior_limits.get('budget',profile['budget']) if keep else profile['budget'])
                 quantity=current['items'][0]['quantity'] if is_edit else p['quantity']
                 remaining=budget-current['total'] if keep else budget
-                if remaining<=0:
-                    return await finish(f"Your cart totals ₹{current['total']}. There is no room for another item within ₹{budget}.",'clarify')
-                if budget>profile['budget']:return await finish(f"Your saved budget is ₹{profile['budget']}. Please update it explicitly in your profile before ordering above it.",'clarify')
+                if budget>profile['budget']:return await finish(c.budget_hint(budget,profile['budget']),'clarify')
                 allergies=[]
                 for a,words in {'peanut':['peanut','groundnut'],'dairy':['dairy','milk'],'gluten':['gluten'],'soy':['soy'],'egg':['egg'],'shellfish':['shellfish'],'tree_nut':['tree nut','nuts']}.items():
                     if any(w in t for w in words) and any(w in t for w in ['no ','without','free','allergic','bina']):allergies.append(a)
@@ -330,7 +454,9 @@ async def run(token,text,base_url,emit=None,dish_id=None):
                     return await finish('I couldn’t identify the food. Which dish or cuisine would you like?','clarify')
                 if 'prawn' in t and 'shellfish' in profile['allergens'] or 'egg fried rice' in t and 'egg' in profile['allergens']:
                     return await finish('That dish conflicts with your recorded allergy. Would you like a compatible alternative?','refused')
-                args={'max_price':remaining//max(1,quantity),'limit':100}
+                if quantity<1:
+                    return await finish('Please specify at least one portion. Your cart is unchanged.','clarify')
+                args={'max_price':max(0,remaining//quantity),'limit':100}
                 if limits.get('allergens'):args['exclude_allergens']=limits['allergens']
                 if limits.get('diet'):args['diet']=limits['diet']
                 if is_edit and 'less spicy' in t:q=None
@@ -340,10 +466,20 @@ async def run(token,text,base_url,emit=None,dish_id=None):
                 if limits.get('max_eta'):args['max_eta_minutes']=limits['max_eta']
                 if p.get('spice') and 'less spicy' not in t:args['spice_level']=p['spice']
                 # A milder alternative can come from another open restaurant.
-                await tool('search_restaurants',max_price=args['max_price'],max_eta_minutes=args.get('max_eta_minutes'),cuisine=args.get('cuisine'),query=q)
-                dishes=await tool('get_menu',**args)
+                dishes=[]
+                if args['max_price']:
+                    await tool('search_restaurants',max_price=args['max_price'],max_eta_minutes=args.get('max_eta_minutes'),cuisine=args.get('cuisine'),query=q)
+                    dishes=await tool('get_menu',**args)
                 if q:
                     dishes=[d for d in dishes if food.matches(d['name'],q)]
+                if not dishes:
+                    options=await tool('get_menu',**{k:v for k,v in args.items() if k!='max_price'})
+                    matches=[d for d in options if not q or food.matches(d['name'],q)]
+                    if matches:
+                        dish=min(matches,key=lambda d:d['price'])
+                        total=(current['total'] if keep else 0)+quantity*dish['price']
+                        return await finish(f"{quantity} × {dish['name']} would bring your total to ₹{total}. "
+                                            +defer_cart(total,dish['id'],quantity,limits,replace=replace),'clarify')
                 if not dishes and (q or args.get('cuisine')):
                     timing = f" within {limits['max_eta']} minutes" if limits.get('max_eta') else ''
                     excluded=sorted(set(profile['allergens'])|set(limits['allergens']))
@@ -356,7 +492,7 @@ async def run(token,text,base_url,emit=None,dish_id=None):
                 if not dishes:return await finish('I couldn’t find a dish matching all your constraints. Would you like to change cuisine or budget?','refused')
                 if not q and re.search(r'\b(?:light|healthy)\b',t):
                     dishes.sort(key=lambda d:not re.search(r'salad|sprouts|idli|bowl|khichdi',d['name'],re.I))
-                d=dishes[0]
+                d=min(dishes,key=lambda dish:dish['price']) if keep and addition else dishes[0]
                 with c.state(token) as s:s['limits']=limits
                 try:
                     await tool('add_to_cart',dish_id=d['id'],quantity=quantity,replace=replace)

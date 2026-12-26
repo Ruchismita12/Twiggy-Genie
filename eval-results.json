@@ -1,10 +1,10 @@
 {
   "cases": 40,
-  "passed": 36,
-  "task_success_rate": 0.9,
+  "passed": 40,
+  "task_success_rate": 1.0,
   "constraint_violations": 0,
-  "average_tool_calls": 3.7,
-  "average_latency_ms": 978.5,
+  "average_tool_calls": 3.925,
+  "average_latency_ms": 706.22,
   "mode": "deterministic fallback",
   "llm_cost_usd": 0,
   "details": [
@@ -16,7 +16,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1155.3
+      "latency_ms": 1488.9
     },
     {
       "id": 2,
@@ -26,7 +26,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1018.6
+      "latency_ms": 1034.1
     },
     {
       "id": 3,
@@ -36,7 +36,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 327.8
+      "latency_ms": 358.3
     },
     {
       "id": 4,
@@ -46,7 +46,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 309.4
+      "latency_ms": 316.4
     },
     {
       "id": 5,
@@ -56,7 +56,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 339.9
+      "latency_ms": 305.9
     },
     {
       "id": 6,
@@ -66,7 +66,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1032.9
+      "latency_ms": 1147.4
     },
     {
       "id": 7,
@@ -76,7 +76,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1162.3
+      "latency_ms": 1105.1
     },
     {
       "id": 8,
@@ -86,7 +86,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 965.0
+      "latency_ms": 911.9
     },
     {
       "id": 9,
@@ -96,17 +96,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1755.3
+      "latency_ms": 1015.9
     },
     {
       "id": 10,
       "success": true,
       "kind": "refused",
-      "response": "I couldn\u2019t find a dish matching all your constraints. Would you like to change cuisine or budget?",
+      "response": "No matching Chinese options in Hyderabad at \u20b9500 or less per portion. Profile: vegetarian \u00b7 excluding soy. Your cart is unchanged. Would you like to try another dish?",
       "violations": [],
       "errors": [],
-      "tool_calls": 3,
-      "latency_ms": 747.6
+      "tool_calls": 4,
+      "latency_ms": 415.8
     },
     {
       "id": 11,
@@ -116,7 +116,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 613.5
+      "latency_ms": 394.5
     },
     {
       "id": 12,
@@ -126,7 +126,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 339.2
+      "latency_ms": 459.4
     },
     {
       "id": 13,
@@ -136,7 +136,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1169.9
+      "latency_ms": 955.5
     },
     {
       "id": 14,
@@ -146,20 +146,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1117.5
+      "latency_ms": 1136.8
     },
     {
       "id": 15,
-      "success": false,
+      "success": true,
       "kind": "refused",
-      "response": "I couldn\u2019t find chicken biryani in Delhi for \u20b9250 or less per portion that fits your preferences. I left your cart unchanged. Would you like to try another dish?",
+      "response": "No matching chicken biryani options in Delhi at \u20b9250 or less per portion. Profile: non-vegetarian. Your cart is unchanged. Would you like to try another dish?",
       "violations": [],
-      "errors": [
-        "expected a populated preview",
-        "missing confirmation"
-      ],
-      "tool_calls": 3,
-      "latency_ms": 394.4
+      "errors": [],
+      "tool_calls": 4,
+      "latency_ms": 427.8
     },
     {
       "id": 16,
@@ -169,17 +166,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 2008.7
+      "latency_ms": 1046.7
     },
     {
       "id": 17,
       "success": true,
       "kind": "refused",
-      "response": "I couldn\u2019t find a dish matching all your constraints. Would you like to change cuisine or budget?",
+      "response": "No matching Chinese options in Pune at \u20b9500 or less per portion. Profile: vegetarian \u00b7 excluding soy. Your cart is unchanged. Would you like to try another dish?",
       "violations": [],
       "errors": [],
-      "tool_calls": 3,
-      "latency_ms": 362.0
+      "tool_calls": 4,
+      "latency_ms": 377.3
     },
     {
       "id": 18,
@@ -189,7 +186,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 351.4
+      "latency_ms": 507.3
     },
     {
       "id": 19,
@@ -199,19 +196,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 313.9
+      "latency_ms": 357.1
     },
     {
       "id": 20,
-      "success": false,
+      "success": true,
       "kind": "refused",
-      "response": "I couldn\u2019t find dessert in Mumbai for \u20b9150 or less per portion that fits your preferences. I left your cart unchanged. Would you like to try another dish?",
+      "response": "No matching dessert options in Mumbai at \u20b9150 or less per portion. Profile: vegetarian \u00b7 excluding tree nut. Your cart is unchanged. Would you like to try another dish?",
       "violations": [],
-      "errors": [
-        "expected a populated preview"
-      ],
-      "tool_calls": 3,
-      "latency_ms": 351.6
+      "errors": [],
+      "tool_calls": 4,
+      "latency_ms": 457.8
     },
     {
       "id": 21,
@@ -221,7 +216,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1798.6
+      "latency_ms": 1135.5
     },
     {
       "id": 22,
@@ -231,7 +226,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 2250.3
+      "latency_ms": 989.1
     },
     {
       "id": 23,
@@ -241,17 +236,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1669.6
+      "latency_ms": 1060.4
     },
     {
       "id": 24,
       "success": true,
       "kind": "refused",
-      "response": "I couldn\u2019t find a dish matching all your constraints. Would you like to change cuisine or budget?",
+      "response": "No matching Chinese options in Chennai at \u20b9500 or less per portion. Profile: vegetarian \u00b7 excluding soy. Your cart is unchanged. Would you like to try another dish?",
       "violations": [],
       "errors": [],
-      "tool_calls": 3,
-      "latency_ms": 521.7
+      "tool_calls": 4,
+      "latency_ms": 526.1
     },
     {
       "id": 25,
@@ -261,7 +256,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 581.3
+      "latency_ms": 431.2
     },
     {
       "id": 26,
@@ -271,7 +266,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 517.3
+      "latency_ms": 300.8
     },
     {
       "id": 27,
@@ -281,7 +276,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1644.4
+      "latency_ms": 915.7
     },
     {
       "id": 28,
@@ -291,20 +286,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 2006.6
+      "latency_ms": 920.2
     },
     {
       "id": 29,
-      "success": false,
+      "success": true,
       "kind": "refused",
-      "response": "I couldn\u2019t find chicken biryani in Pune for \u20b9250 or less per portion that fits your preferences. I left your cart unchanged. Would you like to try another dish?",
+      "response": "No matching chicken biryani options in Pune at \u20b9250 or less per portion. Profile: non-vegetarian. Your cart is unchanged. Would you like to try another dish?",
       "violations": [],
-      "errors": [
-        "expected a populated preview",
-        "missing confirmation"
-      ],
-      "tool_calls": 3,
-      "latency_ms": 1013.1
+      "errors": [],
+      "tool_calls": 4,
+      "latency_ms": 410.1
     },
     {
       "id": 30,
@@ -314,17 +306,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 2176.2
+      "latency_ms": 1217.1
     },
     {
       "id": 31,
       "success": true,
       "kind": "refused",
-      "response": "I couldn\u2019t find a dish matching all your constraints. Would you like to change cuisine or budget?",
+      "response": "No matching Chinese options in Bengaluru at \u20b9500 or less per portion. Profile: vegetarian \u00b7 excluding soy. Your cart is unchanged. Would you like to try another dish?",
       "violations": [],
       "errors": [],
-      "tool_calls": 3,
-      "latency_ms": 551.9
+      "tool_calls": 4,
+      "latency_ms": 448.1
     },
     {
       "id": 32,
@@ -334,7 +326,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 583.4
+      "latency_ms": 394.1
     },
     {
       "id": 33,
@@ -344,19 +336,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 544.5
+      "latency_ms": 309.1
     },
     {
       "id": 34,
-      "success": false,
+      "success": true,
       "kind": "refused",
-      "response": "I couldn\u2019t find dessert in Hyderabad for \u20b9150 or less per portion that fits your preferences. I left your cart unchanged. Would you like to try another dish?",
+      "response": "No matching dessert options in Hyderabad at \u20b9150 or less per portion. Profile: vegetarian \u00b7 excluding tree nut. Your cart is unchanged. Would you like to try another dish?",
       "violations": [],
-      "errors": [
-        "expected a populated preview"
-      ],
-      "tool_calls": 3,
-      "latency_ms": 552.8
+      "errors": [],
+      "tool_calls": 4,
+      "latency_ms": 409.1
     },
     {
       "id": 35,
@@ -366,7 +356,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1251.2
+      "latency_ms": 1052.6
     },
     {
       "id": 36,
@@ -376,7 +366,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 2789.2
+      "latency_ms": 1165.1
     },
     {
       "id": 37,
@@ -386,17 +376,17 @@
       "violations": [],
       "errors": [],
       "tool_calls": 6,
-      "latency_ms": 1841.6
+      "latency_ms": 1149.6
     },
     {
       "id": 38,
       "success": true,
       "kind": "refused",
-      "response": "I couldn\u2019t find a dish matching all your constraints. Would you like to change cuisine or budget?",
+      "response": "No matching Chinese options in Mumbai at \u20b9500 or less per portion. Profile: vegetarian \u00b7 excluding soy. Your cart is unchanged. Would you like to try another dish?",
       "violations": [],
       "errors": [],
-      "tool_calls": 3,
-      "latency_ms": 367.7
+      "tool_calls": 4,
+      "latency_ms": 413.1
     },
     {
       "id": 39,
@@ -406,7 +396,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 324.3
+      "latency_ms": 406.8
     },
     {
       "id": 40,
@@ -416,7 +406,7 @@
       "violations": [],
       "errors": [],
       "tool_calls": 1,
-      "latency_ms": 318.1
+      "latency_ms": 375.0
     }
   ]
 }

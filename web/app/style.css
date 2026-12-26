@@ -1,12 +1,27 @@
 /* Plum, ivory and apricot */
 :root {
   color-scheme: light;
-  --bg:#fdfaf6; --surface:#fff; --rail:#f5eff6;
+  --bg:#ffe3ef; --surface:#ffedf5; --rail:#fbd5e5;
   --ink:#2b2031; --muted:#6f6074; --accent:#773565; --on-accent:#fff;
-  --tint:#f0ddef; --soft:#f7eff7; --line:#e7dce6; --edge:#cab4c7;
-  --gold:#994b20; --honey:#ffead1; --error:#b32641; --shadow:#55204310;
+  --tint:#f7c4dc; --soft:#fbe0eb; --line:#ebc3d4; --edge:#d99bb8;
+  --gold:#994b20; --honey:#ffead1; --error:#b32641; --shadow:#8c315018;
   --hero:radial-gradient(ellipse at 94% 18%,#884663 0%,transparent 58%),linear-gradient(148deg,#291834,#57234e 72%,#803757);
 }
+/* Keep every light-mode surface in the same soft pink family. */
+:root:not([data-theme="dark"]) .welcomeForm,
+:root:not([data-theme="dark"]) .modal,
+:root:not([data-theme="dark"]) .guestPage section,
+:root:not([data-theme="dark"]) .composer form,
+:root:not([data-theme="dark"]) .places button,
+:root:not([data-theme="dark"]) .menuRows article,
+:root:not([data-theme="dark"]) .bubble,
+:root:not([data-theme="dark"]) .cartHead,
+:root:not([data-theme="dark"]) .item,
+:root:not([data-theme="dark"]) .totals,
+:root:not([data-theme="dark"]) .empty,
+:root:not([data-theme="dark"]) .order,
+:root:not([data-theme="dark"]) .profileCard,
+:root:not([data-theme="dark"]) .account>p{background-color:var(--surface)}
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg:#19141e; --surface:#251e2b; --rail:#201925;
@@ -137,9 +152,9 @@ small,p{color:var(--muted)}
 
 .sidebar{min-width:0;overflow-y:auto}
 
-.savedChats{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-height:72px;max-height:30vh;overflow:auto}
+.savedChats{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:4px;flex:none;max-height:max(150px,30vh);overflow-y:auto}
 
-.savedChats .nav{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:10px 12px;border-radius:10px}
+.savedChats .nav{white-space:normal;overflow-wrap:anywhere;min-height:44px;line-height:1.5;font-size:14px;padding:10px 12px;border-radius:10px}
 
 .savedChats .nav:hover,.savedChats .nav[aria-current]{background:var(--tint);color:var(--accent)}
 
@@ -274,3 +289,100 @@ input::placeholder{color:var(--muted);opacity:1}
 .registrationNotice{border-radius:12px;background:var(--tint);color:var(--accent);padding:14px 16px;font-weight:600;line-height:1.5}
 .welcomeForm .error{margin-top:12px}
 @media(max-width:540px){.welcomeForm .fields{grid-template-columns:1fr}}
+
+.appTab.shell{--dock:calc(74px + env(safe-area-inset-bottom));height:calc(100dvh - var(--dock));min-height:0;display:block;overflow:hidden}
+.appTab.tab0{display:grid;grid-template-columns:clamp(200px,21vw,274px) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.appTab .chat{min-height:0;height:100%;min-width:0}
+.appTab:not(.tab0)>.sidebar,.appTab:not(.tab0)>.chat,.appTab:not(.tab2):not(.tab3)>.cart,.tab3 .basket,.tab2 .orders{display:none}
+.appTab .cart,.market,.account{height:100%;overflow:auto;min-height:0;background:var(--bg);border:0;padding:24px;width:100%;display:block}
+.appTab .cart,.account{max-width:760px;margin:auto}
+.appTab .orders{margin:0;padding:0;border:none}
+.appTab .item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px}
+.account .logout{display:block;margin-top:24px}
+.dock{position:fixed;inset:auto 0 0;height:var(--dock);padding:0 max(4px,calc((100vw - 900px)/2)) env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);z-index:4;box-shadow:0 -4px 20px #34163508}
+.dock button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;position:relative;color:var(--muted);background:none;border:0;font-size:14px;padding:0;min-width:0;border-radius:0}
+.dock button[aria-current]{color:var(--accent);font-weight:750;background:linear-gradient(var(--soft),transparent)}
+.dock button[aria-current]:before{content:'';position:absolute;top:0;height:3px;background:var(--accent);border-radius:0 0 5px 5px;width:40%}
+.dock svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.dock sup{position:absolute;top:5px;left:55%;background:var(--accent);color:var(--on-accent);padding:2px 6px;border-radius:20px;font:700 11px/15px sans-serif}
+.store{max-width:1080px;margin:auto}
+.eyebrow,.places span{color:var(--accent);font-weight:700;font-size:13px}
+.store h1,.account h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1px;margin:8px 0 20px}
+.find,.menuRows article,.places span,.stepper{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.find input{flex:1;min-width:0}
+.find select{width:auto;max-width:38%}
+.places,.menuRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(295px,100%),1fr));gap:14px;padding:6px 0 24px}
+.places button,.menuRows article{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--surface);text-align:left;color:var(--ink)}
+.places button{background:linear-gradient(135deg,var(--surface) 60%,var(--soft))}
+.places button:hover{border-color:var(--accent)}
+.places b{display:block;font-size:20px;margin:22px 0 6px}
+.store small{display:block;color:var(--muted);margin-top:6px}
+.menuRows{grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr))}
+.stepper{background:var(--soft);border-radius:12px;color:var(--accent);gap:2px;white-space:nowrap}
+.stepper button{background:transparent;color:inherit;border:0;font-weight:bold;min-width:40px;padding:10px;min-height:44px}
+.store .checkout{position:sticky;bottom:0;display:block;margin:auto;width:min(100%,400px);box-shadow:0 6px 24px #35172b30}
+.toast{position:fixed;bottom:calc(var(--dock) + 10px);left:50%;transform:translateX(-50%);z-index:8;width:min(92%,450px);background:var(--ink);color:var(--surface)}
+.appTab .overlay{z-index:10}
+@media(max-width:760px){
+.appTab.tab0{grid-template-columns:minmax(0,1fr)}
+.dock button{font-size:clamp(10px,2.8vw,13px);letter-spacing:-.2px}
+.appTab .cart,.market,.account{padding:16px}
+.appTab .chat header{flex-shrink:0}
+.appTab .chat .thread{min-height:0}
+.appTab .item{gap:6px}
+.menuRows article{padding:14px}
+.appTab .composer{padding-bottom:10px}
+}
+
+.guestDish .stepper{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;padding:4px 7px;border-radius:15px;white-space:nowrap}
+.guestDish .stepper button{display:inline-flex;align-items:center;justify-content:center;min-width:29px;width:29px;height:30px;min-height:30px;padding:0;margin:0;background:transparent;border:0;border-radius:9px;font-size:16px;line-height:1}
+.guestDish .stepper b{min-width:24px;text-align:center;font-size:13px}
+.guestDish .stepper button:hover{background:var(--tint)}
+.guestDish .stepper button:disabled{opacity:.5}
+.guestDish>div:first-child{min-width:0;flex:1}
+
+/* Restaurant browsing polish */
+.market{scroll-behavior:smooth}
+.store .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);box-shadow:0 3px 12px var(--shadow)}
+.find{position:sticky;top:0;z-index:2;padding:10px 0;background:var(--bg)}
+.find input,.find select{min-height:48px;border-radius:14px;background:var(--surface)}
+.places{gap:18px}
+.places button,.menuRows article{box-shadow:0 8px 26px var(--shadow);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.places button:hover,.menuRows article:hover{transform:translateY(-2px);box-shadow:0 12px 30px var(--shadow)}
+.places button:focus-visible,.menuRows button:focus-visible,.find :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.menuRows article{min-height:116px}
+@media(max-width:760px){.store .eyebrow{font-size:12px}.places{gap:12px}.places button{padding:16px}.places b{margin:14px 0 6px}.find{gap:8px}}
+
+/* Shared finish across Genie, cart, orders, profile and sign-in */
+.welcomeForm{background:var(--surface);border:1px solid var(--line);border-radius:28px;margin:28px;box-shadow:0 18px 55px var(--shadow)}
+.welcomeForm input:focus,.welcomeForm select:focus,.composer input:focus,.find input:focus,.find select:focus{outline:3px solid color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent)}
+.tabs button,.fields input,.fields select,.composer form,.chatPicker{border-radius:13px}
+.chat header{background:var(--surface)}
+.thread{scrollbar-color:var(--edge) transparent;scrollbar-width:thin}
+.intro{max-width:680px;margin:0 auto}
+.ideas button{background:var(--surface);box-shadow:0 5px 22px var(--shadow);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.ideas button:hover{transform:translateY(-2px);box-shadow:0 10px 28px var(--shadow)}
+.bubble,.profileCard,.order,.item,.cartHead,.totals,.confirm,.empty{border-radius:16px}
+.bubble{box-shadow:0 5px 20px var(--shadow)}
+.user .bubble{box-shadow:none}
+.composer form{box-shadow:0 8px 26px var(--shadow)}
+.confirm button,.cart>.basket>.primary,.account>.primary{min-height:46px;border-radius:13px}
+.cartHead{padding:12px 14px;background:var(--surface);border:1px solid var(--line)}
+.item{padding:15px 12px;border:1px solid var(--line);background:var(--surface);margin:10px 0}
+.totals{padding:18px;background:var(--surface);border:1px solid var(--line);margin:12px 0}
+.empty{padding:26px 16px;background:var(--surface);border:1px dashed var(--edge)}
+.order{padding:16px;background:var(--surface);box-shadow:0 5px 20px var(--shadow)}
+.profileCard{box-shadow:0 6px 20px var(--shadow)}
+.account{padding-top:clamp(24px,5vw,52px)!important}
+.account>p{margin:10px 0;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.modal{box-shadow:0 24px 70px #120a1866;border:1px solid var(--line)}
+.dock button{transition:color .18s ease,background-color .18s ease}
+@media(max-width:760px){
+ .welcomeForm{margin:20px auto;max-width:560px;width:calc(100% - 28px);padding:24px 18px;border-radius:22px}
+ .appTab .cart,.market,.account{padding:18px 14px}
+ .thread{padding:18px 14px}
+ .bubble{max-width:94%}
+ .cartHead,.totals{padding:14px}
+ .dock{backdrop-filter:blur(18px);background:color-mix(in srgb,var(--surface) 94%,transparent)}
+}
+.accountEmail{display:flex;flex-direction:column;gap:4px!important}.accountEmail span{font-size:12px;color:var(--muted)}.account .logout{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:14px;padding:12px 18px;border:1px solid var(--line);border-radius:13px;background:var(--soft);color:var(--accent);font-weight:700}.account .logout:hover{background:var(--tint);border-color:var(--accent)}.accountEmail strong{overflow-wrap:anywhere;color:var(--ink)}

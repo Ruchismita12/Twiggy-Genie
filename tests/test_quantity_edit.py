@@ -1,4 +1,10 @@
-from backend.agent import quantity_edit, preview_line
+from backend.agent import quantity_edit, preview_line, named_addition, requested_quantity
+
+
+def test_named_addition_preserves_quantity():
+    for message in ('also add 3 medu vada to it', 'Please also add three medu vadas to my cart.'):
+        assert named_addition(message)=={'quantity':3,'query':'medu vada'}
+    assert named_addition('also add 3 medu vada without peanuts') is None
 
 
 def test_duplicate_suggestion_preserves_selected_price():
@@ -22,6 +28,11 @@ def test_add_copied_dish_with_cart_suffix():
 def test_relative_and_absolute_quantities():
     assert quantity_edit('add 3 items for this') == (True, 3)
     assert quantity_edit('Add three more') == (True, 3)
+    assert quantity_edit('add 1 more chilli paneer to it') == (True, 1)
+    assert quantity_edit('add one more chilli paneer to it') == (True, 1)
+    assert requested_quantity('add 1 more',1)==2
+    assert requested_quantity('add 2 more chilli paneer',2)==4
+    assert requested_quantity('make it 4',2)==4
     assert quantity_edit('make it 3') == (False, 3)
     assert quantity_edit('3') is None
     assert quantity_edit('add 3 total') == (False, 3)

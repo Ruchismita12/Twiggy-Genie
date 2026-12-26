@@ -11,21 +11,34 @@ from . import commerce as c
 class GuestRequest(BaseModel):
     link: str = Field(min_length=32, max_length=128)
     query: str = Field(default='', max_length=100)
+    restaurant_id: str | None = None
     dish_id: str | None = None
+    remove_dish_id: str | None = None
+    set_dish_quantity: int | None = Field(default=None, ge=0, le=100)
     quantity: int = Field(default=1, ge=1, le=10)
 
 
 def group_cart(body):
     with c.state(None, invite=body.link) as s:
-        if body.dish_id:
+        if body.remove_dish_id:
+            if body.remove_dish_id in s['cart']:
+                c.update(s,body.remove_dish_id,s['cart'][body.remove_dish_id]-1)
+                s['chat']={}
+        elif body.set_dish_quantity is not None and body.dish_id:
+            if body.dish_id in s['cart']:
+                c.update(s,body.dish_id,body.set_dish_quantity)
+                s['chat']={}
+        elif body.dish_id:
             c.add(s,body.dish_id,body.quantity)
             s['chat']={}
         cart=c.cart(s)
-        menu=c.menu(s,query=body.query.strip() or None,
+        restaurants=[{'id':r['id'],'name':r['name'],'cuisine':r['cuisine'],'rating':r['rating']}
+                     for r in c.R.values() if r['city']==s['profile']['city'] and r['is_open']]
+        menu=c.menu(s,restaurant_id=body.restaurant_id,query=body.query.strip() or None,
                     max_price=cart['budget']-cart['total'],limit=50,
                     max_eta_minutes=s['limits'].get('max_eta'))
         public=lambda item: {k:item[k] for k in ('id','name','restaurant_name','price','allergens','veg_type')}
-        return {'city':s['profile']['city'], 'total':cart['total'],
+        return {'city':s['profile']['city'], 'restaurants':restaurants,'total':cart['total'],
                 'items':[{**public(item),'quantity':item['quantity']} for item in cart['items']],
                 'menu':[public(d) for d in menu]}
 

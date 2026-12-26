@@ -37,3 +37,13 @@ def test_specific_requests():
     assert not food.matches('Mutton Biryani','desert')
     assert not food.matches('Chicken Kathi Roll','Chicken Biryani')
     assert not food.matches('Gulab Jamun','ice cream')
+
+
+def test_hindi_breakfast_selection():
+    from backend.agent import hindi_breakfast
+    assert hindi_breakfast('एक इडली डोसा')=='ask'
+    assert hindi_breakfast('एक इडली और एक डोसा')=='both'
+    assert hindi_breakfast('सिर्फ डोसा')=='add 1 dosa'
+    assert hindi_breakfast('सिर्फ इडली')=='add 1 idli'
+    assert hindi_breakfast('दो डोसा')=='add 2 dosa'
+    assert hindi_breakfast('एक डोसा बिना प्याज') is None

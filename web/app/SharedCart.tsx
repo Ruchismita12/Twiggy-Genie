@@ -3,17 +3,25 @@ import ThemeToggle from './ThemeToggle';
 import {useEffect,useState} from 'react';
 
 type Dish={id:string;name:string;price:number;restaurant_name:string;veg_type:string;allergens:string[];quantity:number;previously_ordered:boolean};
-type Shared={menu:Dish[];items:Dish[];total:number;city:string};
+type Restaurant={id:string;name:string;cuisine:string;rating:number};
+type Shared={menu:Dish[];items:Dish[];total:number;city:string;restaurants?:Restaurant[]};
 type Suggestions={items:Dish[];label:string;weather:null|{temperature_2m:number;precipitation:number}};
 
 export function GuestCart({link}:{link:string}){
   const [data,setData]=useState<Shared|null>(null);
-  const [error,setError]=useState(''),[query,setQuery]=useState(''),[busy,setBusy]=useState(false);
-  async function load(dish_id?:string){
+  const [error,setError]=useState(''),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[restaurant,setRestaurant]=useState('');
+  async function load(dish_id?:string,restaurant_id=restaurant,remove_dish_id?:string,set_dish_quantity?:number){
     setBusy(true);setError('');
+    if(dish_id&&set_dish_quantity!==undefined&&data){
+      const line=data.items.find(i=>i.id===dish_id);
+      if(line){
+        const next=data.items.map(i=>i.id===dish_id?{...i,quantity:set_dish_quantity}:i).filter(i=>i.quantity>0);
+        setData({...data,items:next,total:data.total+(set_dish_quantity-line.quantity)*line.price});
+      }
+    }
     try{
       const response=await fetch('/api/group/cart',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({link,query,dish_id})});
+        body:JSON.stringify({link,query,dish_id:remove_dish_id?undefined:dish_id,remove_dish_id,set_dish_quantity,restaurant_id:restaurant_id||undefined})});
       const result=await response.json();
       if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:'This link is unavailable.');
       setData(result);
@@ -31,6 +39,10 @@ export function GuestCart({link}:{link:string}){
         {data.items.map(d=><div key={d.id}>{d.quantity} × {d.name} · {d.restaurant_name}</div>)}
       </div>
       <form onSubmit={e=>{e.preventDefault();void load()}}>
+        <select aria-label="Restaurant" value={restaurant} onChange={e=>{setRestaurant(e.target.value);void load(undefined,e.target.value)}}>
+          <option value="">All restaurants in {data.city}</option>
+          {(data.restaurants||[]).map(r=><option value={r.id} key={r.id}>{r.name} · {r.cuisine}</option>)}
+        </select>
         <input aria-label="Search dishes" placeholder="Search dishes" value={query} onChange={e=>setQuery(e.target.value)}/>
         <button className="primary" disabled={busy}>Search</button>
       </form>
@@ -38,7 +50,7 @@ export function GuestCart({link}:{link:string}){
       {data.menu.map(d=><div className="guestDish" key={d.id}><div><b>{d.name} · ₹{d.price}</b>
         <small>{d.restaurant_name} · {d.veg_type}</small>
         <small>Allergens listed: {d.allergens.join(', ')||'none listed'}</small></div>
-        <button disabled={busy} onClick={()=>load(d.id)}>Add</button></div>)}
+        <div className="stepper">{(data.items.find(i=>i.id===d.id)?.quantity||0)>0&&<><button type="button" aria-label={'Remove one '+d.name} disabled={busy} onClick={()=>load(d.id,restaurant,undefined,Math.max(0,(data.items.find(i=>i.id===d.id)?.quantity||0)-1))}>−</button><b>{data.items.find(i=>i.id===d.id)?.quantity}</b></>}<button type="button" aria-label={'Add one '+d.name} disabled={busy} onClick={()=>load(d.id)}>+</button></div></div>)}
     </>}
     <a href="/">Open my own Genie</a>
   </section></main>
