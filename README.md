@@ -26,7 +26,7 @@ npm ci
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Open http://localhost:3000. Create an account, then sign in to open chat. Existing users can select Sign in directly. The default local database is SQLite; it is **not** the intended production datastore.
+Open https://twiggy-genie-2-ks2n.onrender.com/. Create an account, then sign in to open chat. Existing users can select Sign in directly. The default local database is SQLite; it is **not** the intended production datastore.
 
 ### Local test login
 
