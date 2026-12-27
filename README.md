@@ -6,6 +6,22 @@
 
 Genie connects a Next.js chat experience and any Streamable HTTP MCP client to the same FastAPI commerce policy. It operates a **simulated** food delivery service, not a real payment or restaurant network.
 
+## Live deployment
+
+**Frontend:** [Twiggy Genie Web](https://twiggy-genie-2-ks2n.onrender.com/)
+
+**Backend:** [Twiggy Genie API](https://twiggy-genie-1-anwm.onrender.com/)
+
+| Link | Purpose |
+|---|---|
+| [Swagger UI](https://twiggy-genie-1-anwm.onrender.com/docs) | Browse and try REST endpoints |
+| [ReDoc](https://twiggy-genie-1-anwm.onrender.com/redoc) | Read API documentation |
+| [OpenAPI JSON](https://twiggy-genie-1-anwm.onrender.com/openapi.json) | View the API schema |
+| [Health](https://twiggy-genie-1-anwm.onrender.com/health) | Check backend status |
+| [MCP endpoint](https://twiggy-genie-1-anwm.onrender.com/mcp) | Connect using a Streamable HTTP MCP client |
+
+The API root may return 404. Use the links above to access the backend services.
+
 ## Quick start (no LLM or paid service required)
 
 Prerequisites: Python 3.12+, Node 22+ (or Docker Compose).
@@ -54,7 +70,7 @@ curl -X POST http://localhost:8000/api/eval/token \
 
 Returns `{"token":"..."}` for a fresh user. Use that value as the **Bearer** token. Diet supports veg, jain, eggetarian and nonveg. Valid cities are Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune.
 
-The MCP endpoint is **http://localhost:8000/mcp**, Streamable HTTP. Authentication is required for initialization and tool calls. In public judge mode set `ENABLE_EVAL_TOKEN=true`; turn off outside the challenge or protect with deployment rate limiting. Tokens are opaque and stored hashed, not JWTs.
+The MCP endpoint is **https://twiggy-genie-1-anwm.onrender.com/mcp**, Streamable HTTP. Authentication is required for initialization and tool calls. In public judge mode set `ENABLE_EVAL_TOKEN=true`; turn off outside the challenge or protect with deployment rate limiting. Tokens are opaque and stored hashed, not JWTs.
 
 ### Real MCP client: Inspector
 
@@ -67,7 +83,7 @@ Choose Streamable HTTP, enter the endpoint, and supply the bearer token in Authe
 Cursor-compatible remote MCP configuration (substitute your actual token and public HTTPS backend URL on deployment):
 
 ```json
-{"mcpServers":{"twiggy":{"url":"http://localhost:8000/mcp","headers":{"Authorization":"Bearer YOUR_TEST_TOKEN"}}}}
+{"mcpServers":{"twiggy":{"url":"https://twiggy-genie-1-anwm.onrender.com/mcp","headers":{"Authorization":"Bearer YOUR_TEST_TOKEN"}}}}
 ```
 
 Never commit real test tokens to a public repository. MCP clients must obtain human approval themselves before calling place_order. The Genie UI additionally gates that tool on explicit chat approval.
