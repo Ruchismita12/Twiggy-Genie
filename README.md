@@ -10,7 +10,7 @@ Genie connects a Next.js chat experience and any Streamable HTTP MCP client to t
 
 **Frontend:** [Twiggy Genie Web](https://twiggy-genie-2-ks2n.onrender.com/)
 
-**Backend:** [Twiggy Genie API](https://twiggy-genie-1-anwm.onrender.com/)
+**Backend:** [Twiggy Genie API](https://twiggy-genie-1-anwm.onrender.com/docs)
 
 | Link | Purpose |
 |---|---|
