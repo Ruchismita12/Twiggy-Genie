@@ -39,7 +39,7 @@ sequenceDiagram
   Genie->>MCP: preview_order
   MCP->>DB: Bind random ID hash to user's cart version + expiry
   MCP-->>Genie: Exact preview and confirmation ID
-  Genie-->>User: Show cart, total and ETA; wait
+  Genie-->>User: Show cart, total and ETA, then wait
   User->>Genie: Explicit yes
   Genie->>MCP: place_order(confirmation_id)
   MCP->>DB: Lock, recheck safety, consume token, create order
